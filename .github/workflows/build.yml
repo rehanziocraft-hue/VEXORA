@@ -86,10 +86,15 @@ jobs:
           test -f "$ndk/source.properties"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
 
-      -       - name: Diagnose Android Manifest
+      - name: Diagnose Android Manifest
         run: |
           chmod +x gradlew
           ./gradlew :ZalithLauncher:processDebugMainManifest --stacktrace --info
+
+      - name: Build APK for ${{ matrix.arch }}
+        run: |
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assemble${{ inputs.variant }} -Darch=${{ matrix.arch }}
 
       - name: Upload Release APK for ${{ matrix.arch }}
         if: inputs.variant == 'Release'
