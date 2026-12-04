@@ -1,3 +1,4 @@
+
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import com.android.build.api.variant.impl.VariantOutputImpl
 import com.android.build.gradle.tasks.MergeSourceSetFolders
@@ -121,7 +122,6 @@ fun writeComponentAssetManifests(assetsDir: File) {
     }
 }
 
-
 val legalDocsRepo = project.findProperty("legal_docs_repo") as? String ?: "ZalithLauncher/legal-docs"
 val legalDocsRef = (project.findProperty("legal_docs_ref") as? String)?.takeIf { it.isNotBlank() }
 val legalDocsToken = System.getenv("LEGAL_DOCS_TOKEN")?.takeIf { it.isNotBlank() }
@@ -147,13 +147,11 @@ val fetchLegalDocs by tasks.registering {
     group = "build"
     description = "Injects the proprietary legal documents into the APK assets."
     doLast {
-        // localDir 相对路径以仓库根目录解析
         val localRoot = legalDocsLocalDir?.let { dir -> File(dir).takeIf(File::isAbsolute) ?: rootProject.file(dir) }
         val ref = legalDocsRef
         val token = legalDocsToken
         val outputDir = layout.buildDirectory.dir("legalAssets/legal").get().asFile
 
-        // 远端来源需要同时具备固定 commit 与密钥；两者缺一则按无协议构建处理
         if (localRoot == null && (ref == null || token == null)) {
             outputDir.deleteRecursively()
             logger.warn("BUILD: legal docs source not configured; APK will not bundle the legal documents.")
@@ -178,7 +176,6 @@ val fetchLegalDocs by tasks.registering {
                     require(localDoc.isFile) { "Legal doc not found in local dir: $localDoc" }
                     localDoc.copyTo(target, overwrite = true)
                 } else {
-                    // 走到此处必然处于远端下载路径，ref 与 token 已在入口判空
                     val remoteToken = token ?: throw GradleException("LEGAL_DOCS_TOKEN is required to fetch legal docs.")
                     val remoteRef = ref ?: throw GradleException("legal_docs_ref is required to fetch legal docs.")
                     downloadLegalDoc(
@@ -202,7 +199,6 @@ tasks.named("preBuild") { dependsOn(fetchLegalDocs) }
 
 androidComponents {
     onVariants { variant ->
-        // 协议文件由 fetchLegalDocs 注入 build/legalAssets（fork/无密钥构建时该目录为空）
         variant.sources.assets?.addStaticSourceDirectory(
             layout.buildDirectory.dir("legalAssets").get().asFile.absolutePath
         )
@@ -295,7 +291,6 @@ android {
     }
 
     compileOptions {
-        // sora-editor language-textmate
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -308,7 +303,6 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            //让 android.util.Log 等框架方法在本地单测中返回默认值而非抛出异常
             isReturnDefaultValues = true
         }
     }
@@ -389,7 +383,6 @@ androidComponents {
     }
 }
 
-
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -427,6 +420,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.webkit)
@@ -447,7 +441,6 @@ dependencies {
     implementation(libs.editor)
     implementation(libs.editor.language.textmate)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
-    //Project
     implementation(project(":LayerController"))
     implementation(project(":ColorPicker"))
     implementation(project(":CardGrid"))
@@ -455,11 +448,9 @@ dependencies {
     implementation(project(":InputMap"))
     implementation(project(":Guide"))
     implementation(project(":PetLib"))
-    //NoteWeaver
     implementation(libs.noteweaver.core)
     implementation(libs.noteweaver.android)
     implementation(libs.noteweaver.provider.minecraft)
-    //Utils
     implementation(libs.bytehook)
     implementation(libs.gson)
     implementation(libs.jetbrains.annotations)
@@ -486,18 +477,14 @@ dependencies {
     implementation(libs.process.phoenix)
     implementation(libs.lunarcalendar)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
-    //Safe
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.sqlcipher.android)
     ksp(libs.androidx.room.compiler)
-    //Support
     implementation(libs.proxy.client.android)
-    //Hilt
     implementation(libs.dagger.hilt.android)
     ksp(libs.dagger.hilt.android.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
-    //Test
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver3)
     androidTestImplementation(libs.androidx.junit)
