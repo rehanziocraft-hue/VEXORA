@@ -1,3 +1,4 @@
+
 /*
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
@@ -90,7 +91,7 @@ import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
-import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalith.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.DownloadScreen
@@ -103,6 +104,7 @@ import com.movtery.zalithlauncher.ui.screens.content.SettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionExportScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionsManageScreen
+import com.movtery.zalithlauncher.ui.screens.content.VexoraMusicScreen
 import com.movtery.zalithlauncher.ui.screens.content.WebViewScreen
 import com.movtery.zalithlauncher.ui.screens.content.addoninfo.AddonInfoScreen
 import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
@@ -171,8 +173,7 @@ fun MainScreen(
         contentColor = onBackgroundColor()
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         ) {
             TopBar(
                 modifier = Modifier
@@ -247,7 +248,7 @@ fun MainScreen(
 }
 
 @Composable
-private fun <E: TitledNavKey> TopBar(
+private fun <E : TitledNavKey> TopBar(
     mainScreenKey: E?,
     inLauncherScreen: Boolean,
     taskRunning: Boolean,
@@ -295,7 +296,6 @@ private fun <E: TitledNavKey> TopBar(
                             modifier = Modifier.fillMaxHeight(),
                             onClick = {
                                 if (!inLauncherScreen) {
-                                    //不在主屏幕时才允许返回
                                     backDispatcher?.onBackPressed() ?: run {
                                         onScreenBack()
                                     }
@@ -313,7 +313,6 @@ private fun <E: TitledNavKey> TopBar(
                             modifier = Modifier.fillMaxHeight(),
                             onClick = {
                                 if (!inLauncherScreen) {
-                                    //不在主屏幕时才允许回到主页面
                                     toMainScreen()
                                 }
                             }
@@ -326,6 +325,7 @@ private fun <E: TitledNavKey> TopBar(
                     }
                 }
             }
+
             val parentRes = mainScreenKey?.title
             val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
 
@@ -508,6 +508,7 @@ private fun NavigationUI(
                 useClassEquality = true
             )
         }
+
         /** 导航至整合包导出屏幕 */
         val navigateToExport: (Version) -> Unit = { version ->
             screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -537,14 +538,18 @@ private fun NavigationUI(
                             )
                         },
                         onQuickPlayServer = { version, address ->
-                            val target = (version ?: VersionsManager.currentVersion.value)?.takeIf { it.isValid() }
+                            val target = (version ?: VersionsManager.currentVersion.value)
+                                ?.takeIf { it.isValid() }
+
                             if (target != null) {
                                 eventViewModel.sendEvent(
                                     EventViewModel.Event.Launch.PlayServer(target, address)
                                 )
                             } else {
                                 eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
-                                screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VersionsManager)
+                                screenBackStackModel.mainScreen.navigateTo(
+                                    NormalNavKey.VersionsManager
+                                )
                             }
                         },
                         onOpenLink = {
@@ -555,6 +560,12 @@ private fun NavigationUI(
                         }
                     )
                 }
+
+                // VEXORA Music
+                entry<NormalNavKey.VexoraMusic> {
+                    VexoraMusicScreen()
+                }
+
                 entry<NestedNavKey.Settings> { key ->
                     SettingsScreen(
                         key = key,
@@ -566,12 +577,14 @@ private fun NavigationUI(
                         submitError = submitError
                     )
                 }
+
                 entry<NormalNavKey.License> { key ->
                     LicenseScreen(
                         key = key,
                         backStackViewModel = screenBackStackModel
                     )
                 }
+
                 entry<NormalNavKey.AccountManager> { key ->
                     AccountManageScreen(
                         key = key,
@@ -584,6 +597,7 @@ private fun NavigationUI(
                         submitError = submitError
                     )
                 }
+
                 entry<NormalNavKey.WebScreen> { key ->
                     WebViewScreen(
                         key = key,
@@ -591,6 +605,7 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel
                     )
                 }
+
                 entry<NormalNavKey.VersionsManager> {
                     VersionsManageScreen(
                         backScreenViewModel = screenBackStackModel,
@@ -600,6 +615,7 @@ private fun NavigationUI(
                         submitError = submitError
                     )
                 }
+
                 entry<NormalNavKey.FileSelector> { key ->
                     FileSelectorScreen(
                         key = key,
@@ -608,6 +624,7 @@ private fun NavigationUI(
                         backStack.removeLastOrNull()
                     }
                 }
+
                 entry<NestedNavKey.VersionSettings> { key ->
                     VersionSettingsScreen(
                         key = key,
@@ -621,6 +638,7 @@ private fun NavigationUI(
                         submitError = submitError
                     )
                 }
+
                 entry<NestedNavKey.VersionExport> { key ->
                     VersionExportScreen(
                         key = key,
@@ -629,6 +647,7 @@ private fun NavigationUI(
                         backToMainScreen = toMainScreen
                     )
                 }
+
                 entry<NestedNavKey.Download> { key ->
                     DownloadScreen(
                         key = key,
@@ -638,6 +657,7 @@ private fun NavigationUI(
                         submitError = submitError
                     )
                 }
+
                 entry<NestedNavKey.AddonInfo> { key ->
                     AddonInfoScreen(
                         key = key,
@@ -647,12 +667,14 @@ private fun NavigationUI(
                         submitError = submitError,
                     )
                 }
+
                 entry<NormalNavKey.Multiplayer> {
                     MultiplayerScreen(
                         backScreenViewModel = screenBackStackModel,
                         eventViewModel = eventViewModel
                     )
                 }
+
                 entry<NormalNavKey.LogView> { key ->
                     LogViewScreen(
                         key = key,
@@ -747,7 +769,6 @@ private fun TaskMenu(
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp)
                         ) {
-                            //取消任务
                             TaskSystem.cancelTask(task.id)
                         }
                     }
@@ -803,7 +824,7 @@ private fun TaskItem(
                     )
                 }
 
-                if (taskProgress < 0) { //负数则代表不确定
+                if (taskProgress < 0) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -825,6 +846,7 @@ private fun TaskItem(
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
+
                     rateBytesPerSec?.let { bytes ->
                         val text = remember(bytes) { "${formatFileSize(bytes)}/s" }
                         Text(
