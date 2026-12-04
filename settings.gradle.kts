@@ -25,7 +25,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ZalithLauncher"
+rootProject.name = "VEXORA"
 
 include(":ZalithLauncher")
 include(":LWJGL")
