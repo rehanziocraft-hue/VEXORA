@@ -14,7 +14,7 @@
  * See the GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ * along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
  */
 
 package com.movtery.zalithlauncher.ui.screens.main
@@ -91,7 +91,7 @@ import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
-import com.movtery.zalith.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.DownloadScreen
@@ -136,8 +136,8 @@ fun MainScreen(
     modifyVersionViewModel: ModifyVersionViewModel,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
-    //监控当前是否有任务正在进行
     var taskRunning by remember { mutableStateOf(true) }
+
     LaunchedEffect(Unit) {
         TaskSystem.tasksFlow.collect { tasks ->
             val noTasks = tasks.isEmpty()
@@ -152,29 +152,30 @@ fun MainScreen(
         LauncherSettings.launcherTaskMenuExpanded.save(!isTaskMenuExpanded)
     }
 
-    /** 回到主页面通用函数 */
     val toMainScreen: () -> Unit = {
         screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
     }
 
     val mainScreenKey = screenBackStackModel.mainScreen.currentKey
-    val inLauncherScreen = mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
+    val inLauncherScreen =
+        mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
 
     val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
-    val launcherBackgroundOpacity = LauncherSettings.launcherBackgroundOpacity.state.toFloat() / 100f
+    val launcherBackgroundOpacity =
+        LauncherSettings.launcherBackgroundOpacity.state.toFloat() / 100f
 
     val backgroundColor = if (isBackgroundValid) {
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
-    } else backgroundColor()
+    } else {
+        backgroundColor()
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -212,7 +213,7 @@ fun MainScreen(
                 },
                 changeExpandedState = {
                     changeTasksExpandedState()
-                },
+                }
             )
 
             Box(
@@ -261,7 +262,7 @@ private fun <E : TitledNavKey> TopBar(
     toDownloadScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
     openFileManager: () -> Unit,
-    changeExpandedState: () -> Unit,
+    changeExpandedState: () -> Unit
 ) {
     val festivals = LocalFestivals.current
 
@@ -269,13 +270,12 @@ private fun <E : TitledNavKey> TopBar(
     val inDownloadScreen = mainScreenKey is NestedNavKey.Download
     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
 
-    CompositionLocalProvider(
-        LocalContentColor provides contentColor
-    ) {
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
         ConstraintLayout(modifier = modifier) {
             val (backCenter, title, endButtons) = createRefs()
 
-            val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            val backDispatcher =
+                LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
             Row(
                 modifier = Modifier
@@ -286,9 +286,7 @@ private fun <E : TitledNavKey> TopBar(
                     }
                     .fillMaxHeight()
             ) {
-                AnimatedVisibility(
-                    visible = !inLauncherScreen
-                ) {
+                AnimatedVisibility(visible = !inLauncherScreen) {
                     Row(modifier = Modifier.fillMaxHeight()) {
                         Spacer(Modifier.width(12.dp))
 
@@ -327,7 +325,8 @@ private fun <E : TitledNavKey> TopBar(
             }
 
             val parentRes = mainScreenKey?.title
-            val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
+            val childRes =
+                (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
 
             Crossfade(
                 modifier = Modifier.constrainAs(title) {
@@ -372,12 +371,11 @@ private fun <E : TitledNavKey> TopBar(
             }
 
             Row(
-                modifier = Modifier
-                    .constrainAs(endButtons) {
-                        top.linkTo(parent.top)
-                        bottom.linkTo(parent.bottom)
-                        end.linkTo(parent.end, margin = 12.dp)
-                    },
+                modifier = Modifier.constrainAs(endButtons) {
+                    top.linkTo(parent.top)
+                    bottom.linkTo(parent.bottom)
+                    end.linkTo(parent.end, margin = 12.dp)
+                },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -399,7 +397,9 @@ private fun <E : TitledNavKey> TopBar(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LinearProgressIndicator(modifier = Modifier.weight(1f))
+                        LinearProgressIndicator(
+                            modifier = Modifier.weight(1f)
+                        )
                         Icon(
                             modifier = Modifier.size(22.dp),
                             painter = painterResource(R.drawable.ic_assignment_filled),
@@ -408,9 +408,7 @@ private fun <E : TitledNavKey> TopBar(
                     }
                 }
 
-                IconButton(
-                    onClick = openFileManager
-                ) {
+                IconButton(onClick = openFileManager) {
                     Icon(
                         painter = painterResource(R.drawable.ic_folder_filled),
                         contentDescription = null
@@ -423,7 +421,7 @@ private fun <E : TitledNavKey> TopBar(
                     text = stringResource(R.string.terracotta),
                     onClick = {
                         if (!inMultiplayerScreen) toMultiplayerScreen()
-                    },
+                    }
                 )
 
                 TopBarRailItem(
@@ -432,7 +430,7 @@ private fun <E : TitledNavKey> TopBar(
                     text = stringResource(R.string.generic_download),
                     onClick = {
                         if (!inDownloadScreen) toDownloadScreen()
-                    },
+                    }
                 )
 
                 TopBarRailItem(
@@ -441,7 +439,7 @@ private fun <E : TitledNavKey> TopBar(
                     text = stringResource(R.string.generic_setting),
                     onClick = {
                         if (!inSettingsScreen) toSettingsScreen()
-                    },
+                    }
                 )
             }
         }
@@ -479,7 +477,7 @@ private fun TopBarRailItem(
         },
         selected = selected,
         selectedPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        unSelectedPadding = PaddingValues(all = 8.dp),
+        unSelectedPadding = PaddingValues(all = 8.dp)
     )
 }
 
@@ -501,7 +499,6 @@ private fun NavigationUI(
     }
 
     if (backStack.isNotEmpty()) {
-        /** 导航至版本详细信息屏幕 */
         val navigateToVersions: (Version) -> Unit = { version ->
             screenBackStackModel.mainScreen.navigateTo(
                 screenKey = NestedNavKey.VersionSettings(version),
@@ -509,7 +506,6 @@ private fun NavigationUI(
             )
         }
 
-        /** 导航至整合包导出屏幕 */
         val navigateToExport: (Version) -> Unit = { version ->
             screenBackStackModel.mainScreen.removeAndNavigateTo(
                 remove = NestedNavKey.VersionSettings::class,
@@ -538,22 +534,30 @@ private fun NavigationUI(
                             )
                         },
                         onQuickPlayServer = { version, address ->
-                            val target = (version ?: VersionsManager.currentVersion.value)
-                                ?.takeIf { it.isValid() }
+                            val target =
+                                (version ?: VersionsManager.currentVersion.value)
+                                    ?.takeIf { it.isValid() }
 
                             if (target != null) {
                                 eventViewModel.sendEvent(
-                                    EventViewModel.Event.Launch.PlayServer(target, address)
+                                    EventViewModel.Event.Launch.PlayServer(
+                                        target,
+                                        address
+                                    )
                                 )
                             } else {
-                                eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
+                                eventViewModel.sendToast(
+                                    androidText(R.string.game_launch_no_version)
+                                )
                                 screenBackStackModel.mainScreen.navigateTo(
                                     NormalNavKey.VersionsManager
                                 )
                             }
                         },
                         onOpenLink = {
-                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it))
+                            eventViewModel.sendEvent(
+                                EventViewModel.Event.OpenLink(it)
+                            )
                         },
                         startGuideOnce = { keys ->
                             eventViewModel.sendStartGuideOnce(keys)
@@ -561,7 +565,6 @@ private fun NavigationUI(
                     )
                 }
 
-                // VEXORA Music
                 entry<NormalNavKey.VexoraMusic> {
                     VexoraMusicScreen()
                 }
@@ -591,7 +594,9 @@ private fun NavigationUI(
                         backStackViewModel = screenBackStackModel,
                         backToMainScreen = toMainScreen,
                         openLink = { url ->
-                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                            eventViewModel.sendEvent(
+                                EventViewModel.Event.OpenLink(url)
+                            )
                         },
                         eventViewModel = eventViewModel,
                         submitError = submitError
@@ -664,7 +669,7 @@ private fun NavigationUI(
                         mainScreenKey = screenBackStackModel.mainScreen.currentKey,
                         addonInfoScreenKey = key.currentKey,
                         eventViewModel = eventViewModel,
-                        submitError = submitError,
+                        submitError = submitError
                     )
                 }
 
@@ -678,7 +683,7 @@ private fun NavigationUI(
                 entry<NormalNavKey.LogView> { key ->
                     LogViewScreen(
                         key = key,
-                        backStackViewModel = screenBackStackModel,
+                        backStackViewModel = screenBackStackModel
                     )
                 }
             }
@@ -698,6 +703,7 @@ private fun TaskMenu(
     val show = isExpanded && tasks.isNotEmpty()
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
     AnimatedVisibility(
         modifier = modifier,
         enter = slideInHorizontally(
@@ -720,7 +726,9 @@ private fun TaskMenu(
                 containerColor = backgroundColor(),
                 contentColor = onBackgroundColor()
             ),
-            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
+            elevation = CardDefaults.elevatedCardElevation(
+                defaultElevation = 6.dp
+            )
         ) {
             Column {
                 CardTitleLayout(blur = 0) {
@@ -738,8 +746,12 @@ private fun TaskMenu(
                         ) {
                             Icon(
                                 modifier = Modifier.size(28.dp),
-                                painter = painterResource(R.drawable.ic_arrow_left_rounded),
-                                contentDescription = stringResource(R.string.generic_collapse)
+                                painter = painterResource(
+                                    R.drawable.ic_arrow_left_rounded
+                                ),
+                                contentDescription = stringResource(
+                                    R.string.generic_collapse
+                                )
                             )
                         }
 
@@ -754,12 +766,18 @@ private fun TaskMenu(
                     modifier = Modifier
                         .fillMaxHeight()
                         .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = 12.dp,
+                        vertical = 6.dp
+                    )
                 ) {
                     items(tasks, key = { it.id }) { task ->
-                        val taskProgress by task.progress.collectAsStateWithLifecycle()
-                        val taskMessage by task.message.collectAsStateWithLifecycle()
-                        val rateBytesPerSec by task.rateBytesPerSec.collectAsStateWithLifecycle()
+                        val taskProgress by
+                            task.progress.collectAsStateWithLifecycle()
+                        val taskMessage by
+                            task.message.collectAsStateWithLifecycle()
+                        val rateBytesPerSec by
+                            task.rateBytesPerSec.collectAsStateWithLifecycle()
 
                         TaskItem(
                             taskProgress = taskProgress,
@@ -793,7 +811,7 @@ private fun TaskItem(
         modifier = modifier,
         shape = shape,
         color = color,
-        contentColor = contentColor,
+        contentColor = contentColor
     ) {
         Row(
             modifier = Modifier.padding(all = 8.dp),
@@ -848,7 +866,9 @@ private fun TaskItem(
                     }
 
                     rateBytesPerSec?.let { bytes ->
-                        val text = remember(bytes) { "${formatFileSize(bytes)}/s" }
+                        val text = remember(bytes) {
+                            "${formatFileSize(bytes)}/s"
+                        }
                         Text(
                             text = text,
                             style = MaterialTheme.typography.labelMedium
