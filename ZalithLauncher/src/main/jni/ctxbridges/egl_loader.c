@@ -1,3 +1,4 @@
+
 //
 // Created by maks on 21.09.2022.
 //
@@ -5,53 +6,63 @@
 #include <stdlib.h>
 #include <dlfcn.h>
 #include <string.h>
+
 #include "br_loader.h"
 #include "egl_loader.h"
 
-EGLBoolean (*eglMakeCurrent_p) (EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
-EGLBoolean (*eglDestroyContext_p) (EGLDisplay dpy, EGLContext ctx);
-EGLBoolean (*eglDestroySurface_p) (EGLDisplay dpy, EGLSurface surface);
-EGLBoolean (*eglTerminate_p) (EGLDisplay dpy);
-EGLBoolean (*eglReleaseThread_p) (void);
-EGLContext (*eglGetCurrentContext_p) (void);
-EGLDisplay (*eglGetDisplay_p) (NativeDisplayType display);
-EGLBoolean (*eglInitialize_p) (EGLDisplay dpy, EGLint *major, EGLint *minor);
-EGLBoolean (*eglChooseConfig_p) (EGLDisplay dpy, const EGLint *attrib_list, EGLConfig *configs, EGLint config_size, EGLint *num_config);
-EGLBoolean (*eglGetConfigAttrib_p) (EGLDisplay dpy, EGLConfig config, EGLint attribute, EGLint *value);
-EGLBoolean (*eglBindAPI_p) (EGLenum api);
-EGLSurface (*eglCreatePbufferSurface_p) (EGLDisplay dpy, EGLConfig config, const EGLint *attrib_list);
-EGLSurface (*eglCreateWindowSurface_p) (EGLDisplay dpy, EGLConfig config, NativeWindowType window, const EGLint *attrib_list);
-EGLBoolean (*eglSwapBuffers_p) (EGLDisplay dpy, EGLSurface draw);
-EGLint (*eglGetError_p) (void);
-EGLContext (*eglCreateContext_p) (EGLDisplay dpy, EGLConfig config, EGLContext share_list, const EGLint *attrib_list);
-EGLBoolean (*eglSwapInterval_p) (EGLDisplay dpy, EGLint interval);
-EGLSurface (*eglGetCurrentSurface_p) (EGLint readdraw);
-EGLBoolean (*eglQuerySurface_p)(EGLDisplay display, EGLSurface surface, EGLint attribute, EGLint * value);
-EGLContext (*sfpew_eglCreateContext_p) (EGLDisplay dpy, EGLConfig config, EGLContext share_list, const EGLint *attrib_list);
-EGLBoolean (*sfpew_eglDestroyContext_p) (EGLDisplay dpy, EGLContext ctx);
-EGLBoolean (*sfpew_eglMakeCurrent_p) (EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
-EGLBoolean (*sfpew_eglSwapBuffers_p) (EGLDisplay dpy, EGLSurface draw);
+EGLBoolean (*eglMakeCurrent_p)(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
+EGLBoolean (*eglDestroyContext_p)(EGLDisplay dpy, EGLContext ctx);
+EGLBoolean (*eglDestroySurface_p)(EGLDisplay dpy, EGLSurface surface);
+EGLBoolean (*eglTerminate_p)(EGLDisplay dpy);
+EGLBoolean (*eglReleaseThread_p)(void);
+EGLContext (*eglGetCurrentContext_p)(void);
+EGLDisplay (*eglGetDisplay_p)(NativeDisplayType display);
+EGLBoolean (*eglInitialize_p)(EGLDisplay dpy, EGLint *major, EGLint *minor);
+EGLBoolean (*eglChooseConfig_p)(EGLDisplay dpy, const EGLint *attrib_list, EGLConfig *configs, EGLint config_size, EGLint *num_config);
+EGLBoolean (*eglGetConfigAttrib_p)(EGLDisplay dpy, EGLConfig config, EGLint attribute, EGLint *value);
+EGLBoolean (*eglBindAPI_p)(EGLenum api);
+EGLSurface (*eglCreatePbufferSurface_p)(EGLDisplay dpy, EGLConfig config, const EGLint *attrib_list);
+EGLSurface (*eglCreateWindowSurface_p)(EGLDisplay dpy, EGLConfig config, NativeWindowType window, const EGLint *attrib_list);
+EGLBoolean (*eglSwapBuffers_p)(EGLDisplay dpy, EGLSurface draw);
+EGLint (*eglGetError_p)(void);
+EGLContext (*eglCreateContext_p)(EGLDisplay dpy, EGLConfig config, EGLContext share_list, const EGLint *attrib_list);
+EGLBoolean (*eglSwapInterval_p)(EGLDisplay dpy, EGLint interval);
+EGLSurface (*eglGetCurrentSurface_p)(EGLint readdraw);
+EGLBoolean (*eglQuerySurface_p)(EGLDisplay display, EGLSurface surface, EGLint attribute, EGLint *value);
 
-void dlsym_EGL() {
-    void* dl_handle = NULL;
-    char* eglName = NULL;
-    char* gles = getenv("LIBGL_GLES");
+EGLContext (*sfpew_eglCreateContext_p)(EGLDisplay dpy, EGLConfig config, EGLContext share_list, const EGLint *attrib_list);
+EGLBoolean (*sfpew_eglDestroyContext_p)(EGLDisplay dpy, EGLContext ctx);
+EGLBoolean (*sfpew_eglMakeCurrent_p)(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
+EGLBoolean (*sfpew_eglSwapBuffers_p)(EGLDisplay dpy, EGLSurface draw);
 
-    if (gles && !strncmp(gles, "libGLESv2_angle.so", 18))
-    {
+void dlsym_EGL(void) {
+    void *dl_handle = NULL;
+    const char *eglName = NULL;
+    const char *gles = getenv("LIBGL_GLES");
+
+    if (gles != NULL && strncmp(gles, "libGLESv2_angle.so", 18) == 0) {
         eglName = "libEGL_angle.so";
     } else {
-        char* execEgl = getenv("POJAVEXEC_EGL");
-        eglName = gles ? gles : (execEgl ? execEgl : "libEGL.so");
+        const char *execEgl = getenv("POJAVEXEC_EGL");
+        eglName = gles != NULL ? gles :
+                  (execEgl != NULL ? execEgl : "libEGL.so");
     }
 
-    if (eglName)
+    if (eglName != NULL) {
         dl_handle = dlopen(eglName, RTLD_LOCAL | RTLD_LAZY);
+    }
 
-    if (dl_handle == NULL)
+    if (dl_handle == NULL) {
         dl_handle = dlopen("libEGL.so", RTLD_LOCAL | RTLD_LAZY);
+    }
 
-    if (dl_handle == NULL) abort();
+    /*
+     * Jangan hentikan seluruh aplikasi jika EGL gagal dimuatkan.
+     * gl_init() akan mengesan fungsi EGL yang tidak tersedia.
+     */
+    if (dl_handle == NULL) {
+        return;
+    }
 
     eglBindAPI_p = GLGetProcAddress(dl_handle, "eglBindAPI");
     eglChooseConfig_p = GLGetProcAddress(dl_handle, "eglChooseConfig");
@@ -70,21 +81,39 @@ void dlsym_EGL() {
     eglReleaseThread_p = GLGetProcAddress(dl_handle, "eglReleaseThread");
     eglSwapInterval_p = GLGetProcAddress(dl_handle, "eglSwapInterval");
     eglTerminate_p = GLGetProcAddress(dl_handle, "eglTerminate");
-    eglGetCurrentSurface_p = GLGetProcAddress(dl_handle,"eglGetCurrentSurface");
+    eglGetCurrentSurface_p = GLGetProcAddress(dl_handle, "eglGetCurrentSurface");
     eglQuerySurface_p = GLGetProcAddress(dl_handle, "eglQuerySurface");
 
     if (getenv("SFPEW_LAYER") != NULL) {
-        void* wrapper = dlopen("libSimpleFPEWrapper.so", RTLD_NOW | RTLD_LOCAL);
-        void* (*sfpew_get_proc)(const char*) =
-                wrapper != NULL ? (void* (*)(const char*)) dlsym(wrapper, "eglGetProcAddress") : NULL;
+        void *wrapper = dlopen(
+            "libSimpleFPEWrapper.so",
+            RTLD_NOW | RTLD_LOCAL
+        );
+
+        void *(*sfpew_get_proc)(const char *) =
+            wrapper != NULL
+                ? (void *(*)(const char *)) dlsym(wrapper, "eglGetProcAddress")
+                : NULL;
+
         if (sfpew_get_proc != NULL) {
-            sfpew_eglCreateContext_p = (void*) sfpew_get_proc("eglCreateContext");
-            sfpew_eglDestroyContext_p = (void*) sfpew_get_proc("eglDestroyContext");
-            sfpew_eglMakeCurrent_p = (void*) sfpew_get_proc("eglMakeCurrent");
-            sfpew_eglSwapBuffers_p = (void*) sfpew_get_proc("eglSwapBuffers");
+            sfpew_eglCreateContext_p =
+                (void *) sfpew_get_proc("eglCreateContext");
+
+            sfpew_eglDestroyContext_p =
+                (void *) sfpew_get_proc("eglDestroyContext");
+
+            sfpew_eglMakeCurrent_p =
+                (void *) sfpew_get_proc("eglMakeCurrent");
+
+            sfpew_eglSwapBuffers_p =
+                (void *) sfpew_get_proc("eglSwapBuffers");
         }
-        if (sfpew_eglCreateContext_p == NULL || sfpew_eglDestroyContext_p == NULL ||
-            sfpew_eglMakeCurrent_p == NULL || sfpew_eglSwapBuffers_p == NULL) {
+
+        if (sfpew_eglCreateContext_p == NULL ||
+            sfpew_eglDestroyContext_p == NULL ||
+            sfpew_eglMakeCurrent_p == NULL ||
+            sfpew_eglSwapBuffers_p == NULL) {
+
             sfpew_eglCreateContext_p = NULL;
             sfpew_eglDestroyContext_p = NULL;
             sfpew_eglMakeCurrent_p = NULL;
