@@ -1,4 +1,3 @@
-
 #include <jni.h>
 #include <assert.h>
 #include <dlfcn.h>
@@ -55,7 +54,7 @@ void* loadTurnipVulkan(
         const char* cache_dir
 );
 
-void calculateFPS();
+void calculateFPS(void);
 
 extern void updateMonitorSize(int width, int height);
 extern jboolean ensureGlfwNativeBridgeInitialized(
@@ -470,7 +469,15 @@ EXTERNAL_API int pojavInit(void) {
             pojav_environ->savedHeight
     );
 
-    pojavInitOpenGL();
+    int rendererResult = pojavInitOpenGL();
+
+    if (pojav_environ->config_renderer == RENDERER_VIRGL &&
+        rendererResult != 0) {
+        printf("pojavInit: VirGL initialization failed\n");
+
+        ANativeWindow_release(pojav_environ->pojavWindow);
+        return 0;
+    }
 
     if (pojav_environ->config_renderer != RENDERER_VULKAN &&
         getenv("POJAV_VSYNC_IN_ZINK") == NULL) {
