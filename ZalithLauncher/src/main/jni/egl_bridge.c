@@ -1,3 +1,4 @@
+
 #include <jni.h>
 #include <assert.h>
 #include <dlfcn.h>
@@ -299,10 +300,17 @@ void load_vulkan(void) {
     set_vulkan_ptr(vulkanPtr);
 }
 
+/*
+ * Initialize the selected renderer.
+ *
+ * Return:
+ *   0  = success
+ *  -1  = initialization failure
+ */
 int pojavInitOpenGL(void) {
     if (pojav_environ == NULL) {
         printf("EGLBridge: Environment unavailable in OpenGL init\n");
-        return 0;
+        return -1;
     }
 
     const char *renderer = get_renderer_name();
@@ -318,42 +326,36 @@ int pojavInitOpenGL(void) {
         }
 
         set_gl_bridge_tbl();
-    }
 
-    if (strcmp(renderer, "custom_gallium") == 0) {
+    } else if (strcmp(renderer, "custom_gallium") == 0) {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
 
         load_vulkan();
         set_osm_bridge_tbl();
-    }
 
-    if (strcmp(renderer, "vulkan_zink") == 0) {
+    } else if (strcmp(renderer, "vulkan_zink") == 0) {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
 
         load_vulkan();
         setenv("GALLIUM_DRIVER", "zink", 1);
         set_osm_bridge_tbl();
-    }
 
-    if (strcmp(renderer, "gallium_freedreno") == 0) {
+    } else if (strcmp(renderer, "gallium_freedreno") == 0) {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
 
         load_vulkan();
         setenv("MESA_LOADER_DRIVER_OVERRIDE", "kgsl", 1);
         setenv("GALLIUM_DRIVER", "freedreno", 1);
         set_osm_bridge_tbl();
-    }
 
-    if (strcmp(renderer, "gallium_panfrost") == 0) {
+    } else if (strcmp(renderer, "gallium_panfrost") == 0) {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
 
         setenv("GALLIUM_DRIVER", "panfrost", 1);
         setenv("MESA_DISK_CACHE_SINGLE_FILE", "1", 1);
         set_osm_bridge_tbl();
-    }
 
-    /* VirGL initialization with failure checking. */
-    if (strcmp(renderer, "gallium_virgl") == 0) {
+    } else if (strcmp(renderer, "gallium_virgl") == 0) {
         pojav_environ->config_renderer = RENDERER_VIRGL;
 
         setenv("GALLIUM_DRIVER", "virpipe", 1);
@@ -368,12 +370,24 @@ int pojavInitOpenGL(void) {
 
         printf("EGLBridge: VirGL initialization started\n");
         return 0;
+
+    } else {
+        printf("EGLBridge: Unsupported renderer: %s\n", renderer);
+        return -1;
     }
 
-    if (br_init()) {
-        if (br_setup_window != NULL) {
-            br_setup_window();
-        }
+    if (br_init == NULL) {
+        printf("EGLBridge: Renderer initializer is unavailable\n");
+        return -1;
+    }
+
+    if (!br_init()) {
+        printf("EGLBridge: Renderer initialization failed: %s\n", renderer);
+        return -1;
+    }
+
+    if (br_setup_window != NULL) {
+        br_setup_window();
     }
 
     return 0;
@@ -454,6 +468,7 @@ EXTERNAL_API int pojavInit(void) {
     if (pojav_environ->savedWidth <= 0 ||
         pojav_environ->savedHeight <= 0) {
         printf("pojavInit: Invalid window dimensions\n");
+        ANativeWindow_release(pojav_environ->pojavWindow);
         return 0;
     }
 
@@ -471,9 +486,11 @@ EXTERNAL_API int pojavInit(void) {
 
     int rendererResult = pojavInitOpenGL();
 
-    if (pojav_environ->config_renderer == RENDERER_VIRGL &&
-        rendererResult != 0) {
-        printf("pojavInit: VirGL initialization failed\n");
+    if (rendererResult != 0) {
+        printf(
+                "pojavInit: Renderer initialization failed (renderer=%d)\n",
+                pojav_environ->config_renderer
+        );
 
         ANativeWindow_release(pojav_environ->pojavWindow);
         return 0;
