@@ -230,30 +230,28 @@ bool loadSymbolsVirGL(void) {
 int virglInit(void) {
     if (pojav_environ == NULL ||
         pojav_environ->config_renderer != RENDERER_VIRGL) {
+        fprintf(stderr, "VirGL: invalid environment or renderer\n");
         return 0;
     }
 
     if (!loadSymbolsVirGL()) {
-        fprintf(stderr,
-                "VirGL: symbol loading failed\n");
+        fprintf(stderr, "VirGL: symbol loading failed\n");
         return 0;
     }
 
     if (pojav_environ->pojavWindow == NULL) {
-        fprintf(stderr,
-                "VirGL: native window is NULL\n");
+        fprintf(stderr, "VirGL: native window is NULL\n");
         return 0;
     }
 
     if (virgl_thread_started) {
-        return 0;
+        return 1;
     }
 
     virgl_egl_display = eglGetDisplay_p(EGL_DEFAULT_DISPLAY);
 
     if (virgl_egl_display == EGL_NO_DISPLAY) {
-        fprintf(stderr,
-                "VirGL: eglGetDisplay failed: 0x%x\n",
+        fprintf(stderr, "VirGL: eglGetDisplay failed: 0x%x\n",
                 virgl_get_egl_error());
         return 0;
     }
@@ -261,12 +259,8 @@ int virglInit(void) {
     EGLint major = 0;
     EGLint minor = 0;
 
-    if (!eglInitialize_p(
-            virgl_egl_display,
-            &major,
-            &minor)) {
-        fprintf(stderr,
-                "VirGL: eglInitialize failed: 0x%x\n",
+    if (!eglInitialize_p(virgl_egl_display, &major, &minor)) {
+        fprintf(stderr, "VirGL: eglInitialize failed: 0x%x\n",
                 virgl_get_egl_error());
         virgl_egl_display = EGL_NO_DISPLAY;
         return 0;
@@ -290,12 +284,10 @@ int virglInit(void) {
             attributes,
             &virgl_egl_config,
             1,
-            &config_count
-        ) ||
+            &config_count) ||
         config_count < 1 ||
         virgl_egl_config == NULL) {
-        fprintf(stderr,
-                "VirGL: no suitable EGL config: 0x%x\n",
+        fprintf(stderr, "VirGL: no suitable EGL config: 0x%x\n",
                 virgl_get_egl_error());
         return 0;
     }
@@ -307,8 +299,7 @@ int virglInit(void) {
             virgl_egl_config,
             EGL_NATIVE_VISUAL_ID,
             &visual_id)) {
-        fprintf(stderr,
-                "VirGL: EGL visual query failed\n");
+        fprintf(stderr, "VirGL: EGL visual query failed\n");
         return 0;
     }
 
@@ -316,16 +307,13 @@ int virglInit(void) {
             pojav_environ->pojavWindow,
             0,
             0,
-            visual_id
-        ) != 0) {
-        fprintf(stderr,
-                "VirGL: window geometry setup failed\n");
+            visual_id) != 0) {
+        fprintf(stderr, "VirGL: window geometry setup failed\n");
         return 0;
     }
 
     if (!eglBindAPI_p(EGL_OPENGL_ES_API)) {
-        fprintf(stderr,
-                "VirGL: eglBindAPI failed\n");
+        fprintf(stderr, "VirGL: eglBindAPI failed\n");
         return 0;
     }
 
@@ -337,8 +325,7 @@ int virglInit(void) {
     );
 
     if (virgl_egl_surface == EGL_NO_SURFACE) {
-        fprintf(stderr,
-                "VirGL: window surface creation failed: 0x%x\n",
+        fprintf(stderr, "VirGL: window surface creation failed: 0x%x\n",
                 virgl_get_egl_error());
         return 0;
     }
@@ -356,8 +343,7 @@ int virglInit(void) {
     );
 
     if (context == EGL_NO_CONTEXT) {
-        fprintf(stderr,
-                "VirGL: EGL context creation failed: 0x%x\n",
+        fprintf(stderr, "VirGL: EGL context creation failed: 0x%x\n",
                 virgl_get_egl_error());
         return 0;
     }
@@ -370,15 +356,11 @@ int virglInit(void) {
     );
 
     if (thread_result != 0) {
-        fprintf(stderr,
-                "VirGL: pthread_create failed: %d\n",
+        fprintf(stderr, "VirGL: pthread_create failed: %d\n",
                 thread_result);
 
         if (eglDestroyContext_p != NULL) {
-            eglDestroyContext_p(
-                virgl_egl_display,
-                context
-            );
+            eglDestroyContext_p(virgl_egl_display, context);
         }
 
         return 0;
@@ -389,7 +371,8 @@ int virglInit(void) {
 
     usleep(100000);
 
-    return 0;
+    fprintf(stderr, "VirGL: initialization thread started\n");
+    return 1;
 }
 
 void *virglCreateContext(void *contextSrc) {
