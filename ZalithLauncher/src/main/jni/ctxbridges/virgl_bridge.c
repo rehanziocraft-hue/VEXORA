@@ -146,7 +146,8 @@ bool loadSymbolsVirGL(void) {
     dlsym_EGL();
 
     if (!virgl_egl_ready() || !virgl_osmesa_ready()) {
-        fprintf(stderr, "VirGL: required EGL/OSMesa functions missing\n");
+        fprintf(stderr,
+                "VirGL: required EGL/OSMesa functions missing\n");
         return false;
     }
 
@@ -163,7 +164,8 @@ bool loadSymbolsVirGL(void) {
     const char *native_dir = getenv("POJAV_NATIVEDIR");
 
     if (native_dir == NULL || native_dir[0] == '\0') {
-        fprintf(stderr, "VirGL: POJAV_NATIVEDIR is missing\n");
+        fprintf(stderr,
+                "VirGL: POJAV_NATIVEDIR is missing\n");
         return false;
     }
 
@@ -191,7 +193,6 @@ bool loadSymbolsVirGL(void) {
         fprintf(stderr,
                 "VirGL: cannot load test server: %s\n",
                 error != NULL ? error : "unknown error");
-
         return false;
     }
 
@@ -213,8 +214,8 @@ bool loadSymbolsVirGL(void) {
         swap_error != NULL ||
         main_function == NULL ||
         swap_function == NULL) {
-
-        fprintf(stderr, "VirGL: required VTest symbols missing\n");
+        fprintf(stderr,
+                "VirGL: required VTest symbols missing\n");
         dlclose(handle);
         return false;
     }
@@ -233,12 +234,14 @@ int virglInit(void) {
     }
 
     if (!loadSymbolsVirGL()) {
-        fprintf(stderr, "VirGL: symbol loading failed\n");
+        fprintf(stderr,
+                "VirGL: symbol loading failed\n");
         return 0;
     }
 
     if (pojav_environ->pojavWindow == NULL) {
-        fprintf(stderr, "VirGL: native window is NULL\n");
+        fprintf(stderr,
+                "VirGL: native window is NULL\n");
         return 0;
     }
 
@@ -258,7 +261,10 @@ int virglInit(void) {
     EGLint major = 0;
     EGLint minor = 0;
 
-    if (!eglInitialize_p(virgl_egl_display, &major, &minor)) {
+    if (!eglInitialize_p(
+            virgl_egl_display,
+            &major,
+            &minor)) {
         fprintf(stderr,
                 "VirGL: eglInitialize failed: 0x%x\n",
                 virgl_get_egl_error());
@@ -285,9 +291,9 @@ int virglInit(void) {
             &virgl_egl_config,
             1,
             &config_count
-        ) || config_count < 1 ||
+        ) ||
+        config_count < 1 ||
         virgl_egl_config == NULL) {
-
         fprintf(stderr,
                 "VirGL: no suitable EGL config: 0x%x\n",
                 virgl_get_egl_error());
@@ -300,9 +306,9 @@ int virglInit(void) {
             virgl_egl_display,
             virgl_egl_config,
             EGL_NATIVE_VISUAL_ID,
-            &visual_id
-        )) {
-        fprintf(stderr, "VirGL: EGL visual query failed\n");
+            &visual_id)) {
+        fprintf(stderr,
+                "VirGL: EGL visual query failed\n");
         return 0;
     }
 
@@ -312,12 +318,14 @@ int virglInit(void) {
             0,
             visual_id
         ) != 0) {
-        fprintf(stderr, "VirGL: window geometry setup failed\n");
+        fprintf(stderr,
+                "VirGL: window geometry setup failed\n");
         return 0;
     }
 
     if (!eglBindAPI_p(EGL_OPENGL_ES_API)) {
-        fprintf(stderr, "VirGL: eglBindAPI failed\n");
+        fprintf(stderr,
+                "VirGL: eglBindAPI failed\n");
         return 0;
     }
 
@@ -367,7 +375,10 @@ int virglInit(void) {
                 thread_result);
 
         if (eglDestroyContext_p != NULL) {
-            eglDestroyContext_p(virgl_egl_display, context);
+            eglDestroyContext_p(
+                virgl_egl_display,
+                context
+            );
         }
 
         return 0;
@@ -394,7 +405,8 @@ void *virglCreateContext(void *contextSrc) {
     );
 
     if (context == NULL) {
-        fprintf(stderr, "VirGL: OSMesa context creation failed\n");
+        fprintf(stderr,
+                "VirGL: OSMesa context creation failed\n");
         return NULL;
     }
 
@@ -431,9 +443,9 @@ void virglMakeCurrent(void *window) {
             framebuffer,
             GL_UNSIGNED_BYTE,
             width,
-            height
-        )) {
-        fprintf(stderr, "VirGL: OSMesaMakeCurrent failed\n");
+            height)) {
+        fprintf(stderr,
+                "VirGL: OSMesaMakeCurrent failed\n");
         return;
     }
 
@@ -446,10 +458,12 @@ void virglMakeCurrent(void *window) {
         const GLubyte *vendor = glGetString_p(GL_VENDOR);
         const GLubyte *renderer = glGetString_p(GL_RENDERER);
 
-        fprintf(stderr, "VirGL vendor: %s\n",
+        fprintf(stderr,
+                "VirGL vendor: %s\n",
                 vendor != NULL ? (const char *) vendor : "unknown");
 
-        fprintf(stderr, "VirGL renderer: %s\n",
+        fprintf(stderr,
+                "VirGL renderer: %s\n",
                 renderer != NULL ? (const char *) renderer : "unknown");
 
         virglSwapBuffers();
