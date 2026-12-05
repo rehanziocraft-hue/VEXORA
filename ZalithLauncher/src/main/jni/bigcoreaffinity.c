@@ -13,16 +13,21 @@
 #define FREQ_MAX 256
 
 void bigcore_format_cpu_path(char *buffer, unsigned int cpu_core) {
-    if (buffer == NULL) return;
+    if (buffer == NULL) {
+        return;
+    }
 
-    snprintf(buffer, PATH_MAX,
-             "/sys/devices/system/cpu/cpu%u/cpufreq/cpuinfo_max_freq",
-             cpu_core);
+    snprintf(
+        buffer,
+        PATH_MAX,
+        "/sys/devices/system/cpu/cpu%u/cpufreq/cpuinfo_max_freq",
+        cpu_core
+    );
 }
 
 /*
- * Default: biarkan Android scheduler menguruskan CPU.
- * Big-core affinity hanya diaktifkan untuk ujian manual.
+ * Default: biarkan Android menguruskan penjadualan CPU.
+ * Penggunaan big core hanya diaktifkan secara manual.
  */
 void bigcore_set_affinity(void) {
     const char *force = getenv("VEXORA_FORCE_BIG_CORE");
@@ -45,22 +50,25 @@ void bigcore_set_affinity(void) {
         return;
     }
 
-    if (count > CPU_SETSIZE)
+    if (count > CPU_SETSIZE) {
         count = CPU_SETSIZE;
+    }
 
     for (unsigned int core = 0; core < (unsigned int) count; core++) {
         bigcore_format_cpu_path(path, core);
 
         int fd = open(path, O_RDONLY | O_CLOEXEC);
-        if (fd < 0) continue;
+
+        if (fd < 0) {
+            continue;
+        }
 
         ssize_t bytes = read(fd, buffer, FREQ_MAX);
         close(fd);
 
-        if (bytes <= 0) continue;
-
-        if (bytes > FREQ_MAX)
-            bytes = FREQ_MAX;
+        if (bytes <= 0) {
+            continue;
+        }
 
         buffer[bytes] = '\0';
 
@@ -69,7 +77,9 @@ void bigcore_set_affinity(void) {
 
         unsigned long frequency = strtoul(buffer, &end, 10);
 
-        if (errno == 0 && end != buffer && frequency > max_freq) {
+        if (errno == 0 &&
+            end != buffer &&
+            frequency > max_freq) {
             max_freq = frequency;
             big_core_id = core;
         }
@@ -85,10 +95,16 @@ void bigcore_set_affinity(void) {
     CPU_SET(big_core_id, &set);
 
     if (sched_setaffinity(0, sizeof(set), &set) != 0) {
-        printf("bigcore: affinity failed: %s\n", strerror(errno));
+        printf(
+            "bigcore: affinity failed: %s\n",
+            strerror(errno)
+        );
         return;
     }
 
-    printf("bigcore: CPU %u selected (%lu Hz)\n",
-           big_core_id, max_freq);
+    printf(
+        "bigcore: CPU %u selected (%lu Hz)\n",
+        big_core_id,
+        max_freq
+    );
 }
