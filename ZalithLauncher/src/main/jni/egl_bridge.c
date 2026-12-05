@@ -63,7 +63,6 @@ extern jboolean ensureGlfwNativeBridgeInitialized(
         jclass glfwClass
 );
 
-/* Return a safe renderer name even when the environment variable is absent. */
 static const char *get_renderer_name(void) {
     const char *renderer = getenv("POJAV_RENDERER");
 
@@ -354,6 +353,7 @@ int pojavInitOpenGL(void) {
         set_osm_bridge_tbl();
     }
 
+    /* VirGL initialization with failure checking. */
     if (strcmp(renderer, "gallium_virgl") == 0) {
         pojav_environ->config_renderer = RENDERER_VIRGL;
 
@@ -362,17 +362,12 @@ int pojavInitOpenGL(void) {
         setenv("MESA_GL_VERSION_OVERRIDE", "4.3", 1);
         setenv("MESA_GLSL_VERSION_OVERRIDE", "430", 1);
 
-        const char *flushSetting =
-                getenv("OSMESA_NO_FLUSH_FRONTBUFFER");
-
-        if (flushSetting != NULL &&
-            strcmp(flushSetting, "1") == 0) {
-            printf("VirGL: OSMesa buffer flush is DISABLED!\n");
+        if (!virglInit()) {
+            printf("EGLBridge: VirGL initialization failed\n");
+            return -1;
         }
 
-        loadSymbolsVirGL();
-        virglInit();
-
+        printf("EGLBridge: VirGL initialization started\n");
         return 0;
     }
 
@@ -385,7 +380,6 @@ int pojavInitOpenGL(void) {
     return 0;
 }
 
-/* Get the JNIEnv for the current renderer thread. */
 static JNIEnv *get_attached_env_for_renderer(JavaVM *jvm) {
     if (jvm == NULL) {
         printf("get_attached_env: JavaVM is NULL\n");
