@@ -55,7 +55,6 @@
         tools:targetApi="33"
         tools:ignore="DiscouragedApi">
 
-        <!-- Main launcher activity -->
         <activity
             android:name=".ui.activities.SplashActivity"
             android:launchMode="singleTop"
@@ -71,7 +70,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Modpack import -->
         <activity-alias
             android:label="@string/import_modpack"
             android:name="com.movtery.activity.ImportModpackActivity"
@@ -97,7 +95,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Controls import -->
         <activity-alias
             android:label="@string/control_manage_import"
             android:name="com.movtery.activity.ImportControlsActivity"
@@ -123,20 +120,17 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Main launcher screen -->
         <activity
             android:name=".ui.activities.MainActivity"
             android:launchMode="singleTop"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
             android:screenOrientation="sensorLandscape" />
 
-        <!-- Control editor -->
         <activity
             android:name=".ui.activities.ControlEditorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
             android:screenOrientation="sensorLandscape" />
 
-        <!-- Minecraft virtual machine -->
         <activity
             android:name=".ui.activities.VMActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
@@ -144,7 +138,6 @@
             android:launchMode="standard"
             android:screenOrientation="sensorLandscape" />
 
-        <!-- Error activities -->
         <activity
             android:name=".ui.activities.ErrorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
@@ -155,7 +148,6 @@
             android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
             android:theme="@style/Theme.Material3.DayNight.Dialog.Alert" />
 
-        <!-- File manager -->
         <activity
             android:name=".filemanager.ui.FileManagerActivity"
             android:process=":filemanager"
@@ -176,7 +168,6 @@
             </intent-filter>
         </service>
 
-        <!-- Keep alive service -->
         <service
             android:name=".keepalive.TaskKeepAliveService"
             android:enabled="true"
@@ -188,7 +179,6 @@
                 android:value="Keep the launcher process alive while background tasks such as downloads and installations are running" />
         </service>
 
-        <!-- JVM service -->
         <service
             android:name=".game.download.jvm_server.JvmService"
             android:enabled="true"
@@ -200,7 +190,6 @@
                 android:value="Run Java Virtual Machine for game or server tasks" />
         </service>
 
-        <!-- Minecraft game service -->
         <service
             android:name=".game.launch.GameService"
             android:enabled="true"
@@ -212,7 +201,6 @@
                 android:value="Running the game engine and maintaining game process" />
         </service>
 
-        <!-- Terracotta VPN -->
         <service
             android:name=".terracotta.TerracottaVPNService"
             android:permission="android.permission.BIND_VPN_SERVICE"
@@ -230,7 +218,6 @@
             </intent-filter>
         </service>
 
-        <!-- VEXORA Music service -->
         <service
             android:name=".music.VexoraMusicService"
             android:exported="true"
@@ -241,7 +228,6 @@
             </intent-filter>
         </service>
 
-        <!-- AppCompat locales -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
@@ -252,7 +238,6 @@
                 android:value="true" />
         </service>
 
-        <!-- Document provider -->
         <provider
             android:name=".provider.FolderProvider"
             android:authorities="${packageName}.document.provider"
@@ -265,7 +250,6 @@
             </intent-filter>
         </provider>
 
-        <!-- File provider -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${packageName}.provider"
@@ -279,7 +263,6 @@
 
     </application>
 
-    <!-- Package visibility -->
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg" />
 
