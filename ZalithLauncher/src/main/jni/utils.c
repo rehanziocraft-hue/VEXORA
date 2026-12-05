@@ -6,38 +6,45 @@
 #include <unistd.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "logger/logger.h"
 #include "utils.h"
 
-typedef int (*Main_Function_t)(int, char**);
-typedef void (*android_update_LD_LIBRARY_PATH_t)(char*);
+typedef void (*android_update_LD_LIBRARY_PATH_t)(char *);
 
-long shared_awt_surface;
+long shared_awt_surface = 0;
 
 /*
- * Convert Java String[] to native char**.
- * The returned array and its UTF strings must be released
- * with free_char_array().
+ * Convert Java String[] into a native char**.
+ * Every string is copied into native memory.
+ * Release the result with free_char_array().
  */
-char** convert_to_char_array(JNIEnv *env, jobjectArray jstringArray) {
+char **convert_to_char_array(
+    JNIEnv *env,
+    jobjectArray jstringArray
+) {
     if (env == NULL || jstringArray == NULL) {
         return NULL;
     }
 
-    jsize num_rows = (*env)->GetArrayLength(env, jstringArray);
+    jsize count = (*env)->GetArrayLength(env, jstringArray);
+
     if ((*env)->ExceptionCheck(env)) {
         return NULL;
     }
 
-    char **cArray = calloc((size_t) num_rows + 1, sizeof(char *));
-    if (cArray == NULL) {
+    char **array = calloc((size_t) count + 1, sizeof(char *));
+
+    if (array == NULL) {
         return NULL;
     }
 
-    for (jsize i = 0; i < num_rows; i++) {
+    for (jsize i = 0; i < count; i++) {
         jstring row = (jstring) (*env)->GetObjectArrayElement(
-            env, jstringArray, i
+            env,
+            jstringArray,
+            i
         );
 
         if (row == NULL || (*env)->ExceptionCheck(env)) {
@@ -45,57 +52,60 @@ char** convert_to_char_array(JNIEnv *env, jobjectArray jstringArray) {
                 (*env)->DeleteLocalRef(env, row);
             }
 
-            for (jsize j = 0; j < i; j++) {
-                jstring previous = (jstring) (*env)->GetObjectArrayElement(
-                    env, jstringArray, j
-                );
-
-                if (previous != NULL && cArray[j] != NULL) {
-                    (*env)->ReleaseStringUTFChars(
-                        env, previous, cArray[j]
-                    );
-                }
-
-                if (previous != NULL) {
-                    (*env)->DeleteLocalRef(env, previous);
-                }
-            }
-
-            free(cArray);
+            free_char_array(env, jstringArray, (const char **) array);
             return NULL;
         }
 
-        cArray[i] = (*env)->GetStringUTFChars(env, row, NULL);
+        jsize length = (*env)->GetStringUTFLength(env, row);
 
-        (*env)->DeleteLocalRef(env, row);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->DeleteLocalRef(env, row);
+            free_char_array(env, jstringArray, (const char **) array);
+            return NULL;
+        }
 
-        if (cArray[i] == NULL || (*env)->ExceptionCheck(env)) {
-            for (jsize j = 0; j < i; j++) {
-                jstring previous = (jstring) (*env)->GetObjectArrayElement(
-                    env, jstringArray, j
-                );
+        const char *utf = (*env)->GetStringUTFChars(
+            env,
+            row,
+            NULL
+        );
 
-                if (previous != NULL && cArray[j] != NULL) {
-                    (*env)->ReleaseStringUTFChars(
-                        env, previous, cArray[j]
-                    );
-                }
-
-                if (previous != NULL) {
-                    (*env)->DeleteLocalRef(env, previous);
-                }
+        if (utf == NULL || (*env)->ExceptionCheck(env)) {
+            if (utf != NULL) {
+                (*env)->ReleaseStringUTFChars(env, row, utf);
             }
 
-            free(cArray);
+            (*env)->DeleteLocalRef(env, row);
+            free_char_array(env, jstringArray, (const char **) array);
+            return NULL;
+        }
+
+        array[i] = malloc((size_t) length + 1);
+
+        if (array[i] == NULL) {
+            (*env)->ReleaseStringUTFChars(env, row, utf);
+            (*env)->DeleteLocalRef(env, row);
+            free_char_array(env, jstringArray, (const char **) array);
+            return NULL;
+        }
+
+        memcpy(array[i], utf, (size_t) length);
+        array[i][length] = '\0';
+
+        (*env)->ReleaseStringUTFChars(env, row, utf);
+        (*env)->DeleteLocalRef(env, row);
+
+        if ((*env)->ExceptionCheck(env)) {
+            free_char_array(env, jstringArray, (const char **) array);
             return NULL;
         }
     }
 
-    return cArray;
+    return array;
 }
 
 /*
- * Convert native char** to Java String[].
+ * Convert native char** into Java String[].
  */
 jobjectArray convert_from_char_array(
     JNIEnv *env,
@@ -110,18 +120,25 @@ jobjectArray convert_from_char_array(
         return NULL;
     }
 
-    jclass stringClass = (*env)->FindClass(env, "java/lang/String");
+    jclass stringClass = (*env)->FindClass(
+        env,
+        "java/lang/String"
+    );
+
     if (stringClass == NULL || (*env)->ExceptionCheck(env)) {
         return NULL;
     }
 
-    jobjectArray resultArr = (*env)->NewObjectArray(
-        env, num_rows, stringClass, NULL
+    jobjectArray result = (*env)->NewObjectArray(
+        env,
+        num_rows,
+        stringClass,
+        NULL
     );
 
     (*env)->DeleteLocalRef(env, stringClass);
 
-    if (resultArr == NULL || (*env)->ExceptionCheck(env)) {
+    if (result == NULL || (*env)->ExceptionCheck(env)) {
         return NULL;
     }
 
@@ -130,65 +147,68 @@ jobjectArray convert_from_char_array(
             continue;
         }
 
-        jstring row = (*env)->NewStringUTF(env, charArray[i]);
+        jstring value = (*env)->NewStringUTF(
+            env,
+            charArray[i]
+        );
 
-        if (row == NULL || (*env)->ExceptionCheck(env)) {
-            if (row != NULL) {
-                (*env)->DeleteLocalRef(env, row);
+        if (value == NULL || (*env)->ExceptionCheck(env)) {
+            if (value != NULL) {
+                (*env)->DeleteLocalRef(env, value);
             }
 
-            (*env)->DeleteLocalRef(env, resultArr);
+            (*env)->DeleteLocalRef(env, result);
             return NULL;
         }
 
-        (*env)->SetObjectArrayElement(env, resultArr, i, row);
-        (*env)->DeleteLocalRef(env, row);
+        (*env)->SetObjectArrayElement(
+            env,
+            result,
+            i,
+            value
+        );
+
+        (*env)->DeleteLocalRef(env, value);
 
         if ((*env)->ExceptionCheck(env)) {
-            (*env)->DeleteLocalRef(env, resultArr);
+            (*env)->DeleteLocalRef(env, result);
             return NULL;
         }
     }
 
-    return resultArr;
+    return result;
 }
 
 /*
- * Release UTF strings and the native pointer array.
+ * Release native memory allocated by convert_to_char_array().
+ *
+ * env and jstringArray are retained in the function signature
+ * for compatibility with existing callers.
  */
 void free_char_array(
     JNIEnv *env,
     jobjectArray jstringArray,
     const char **charArray
 ) {
-    if (env == NULL || jstringArray == NULL || charArray == NULL) {
+    (void) env;
+    (void) jstringArray;
+
+    if (charArray == NULL) {
         return;
     }
 
-    jsize num_rows = (*env)->GetArrayLength(env, jstringArray);
+    char **array = (char **) charArray;
 
-    if ((*env)->ExceptionCheck(env)) {
-        return;
+    for (size_t i = 0; array[i] != NULL; i++) {
+        free(array[i]);
     }
 
-    for (jsize i = 0; i < num_rows; i++) {
-        if (charArray[i] == NULL) {
-            continue;
-        }
-
-        jstring row = (jstring) (*env)->GetObjectArrayElement(
-            env, jstringArray, i
-        );
-
-        if (row != NULL) {
-            (*env)->ReleaseStringUTFChars(env, row, charArray[i]);
-            (*env)->DeleteLocalRef(env, row);
-        }
-    }
-
-    free((void *) charArray);
+    free(array);
 }
 
+/*
+ * Copy a Java String between JNI environments.
+ */
 jstring convertStringJVM(
     JNIEnv *srcEnv,
     JNIEnv *dstEnv,
@@ -198,168 +218,235 @@ jstring convertStringJVM(
         return NULL;
     }
 
-    const char *srcStrC = (*srcEnv)->GetStringUTFChars(
-        srcEnv, srcStr, NULL
+    const char *src = (*srcEnv)->GetStringUTFChars(
+        srcEnv,
+        srcStr,
+        NULL
     );
 
-    if (srcStrC == NULL) {
+    if (src == NULL || (*srcEnv)->ExceptionCheck(srcEnv)) {
         return NULL;
     }
 
-    jstring dstStr = (*dstEnv)->NewStringUTF(dstEnv, srcStrC);
+    jstring result = (*dstEnv)->NewStringUTF(
+        dstEnv,
+        src
+    );
 
-    (*srcEnv)->ReleaseStringUTFChars(srcEnv, srcStr, srcStrC);
+    (*srcEnv)->ReleaseStringUTFChars(
+        srcEnv,
+        srcStr,
+        src
+    );
 
-    return dstStr;
+    if ((*dstEnv)->ExceptionCheck(dstEnv)) {
+        return NULL;
+    }
+
+    return result;
 }
 
+/*
+ * Return the AWT bridge surface.
+ */
 JNIEXPORT jlong JNICALL
 Java_android_view_Surface_nativeGetBridgeSurfaceAWT(
     JNIEnv *env,
     jclass clazz
 ) {
+    (void) env;
+    (void) clazz;
+
     return (jlong) shared_awt_surface;
 }
 
+/*
+ * Register native methods from a dynamically loaded symbol.
+ */
 JNIEXPORT jint JNICALL
 Java_android_os_OpenJDKNativeRegister_nativeRegisterNatives(
     JNIEnv *env,
     jclass clazz,
     jstring registerSymbol
 ) {
+    (void) clazz;
+
     if (env == NULL || registerSymbol == NULL) {
         return -1;
     }
 
-    const char *register_symbol_c = (*env)->GetStringUTFChars(
-        env, registerSymbol, NULL
+    const char *symbolName = (*env)->GetStringUTFChars(
+        env,
+        registerSymbol,
+        NULL
     );
 
-    if (register_symbol_c == NULL) {
+    if (symbolName == NULL || (*env)->ExceptionCheck(env)) {
         return -1;
     }
 
     dlerror();
-    void *symbol = dlsym(RTLD_DEFAULT, register_symbol_c);
+
+    void *symbol = dlsym(
+        RTLD_DEFAULT,
+        symbolName
+    );
+
     const char *error = dlerror();
 
     if (symbol == NULL || error != NULL) {
         LOG_TO_E(
             "dlsym %s failed: %s",
-            register_symbol_c,
+            symbolName,
             error != NULL ? error : "symbol not found"
         );
 
         (*env)->ReleaseStringUTFChars(
-            env, registerSymbol, register_symbol_c
+            env,
+            registerSymbol,
+            symbolName
         );
 
         return -1;
     }
 
-    int (*registerNativesForClass)(JNIEnv*) =
-        (int (*)(JNIEnv*)) symbol;
+    int (*registerNativesForClass)(JNIEnv *) =
+        (int (*)(JNIEnv *)) symbol;
 
     int result = registerNativesForClass(env);
 
     (*env)->ReleaseStringUTFChars(
-        env, registerSymbol, register_symbol_c
+        env,
+        registerSymbol,
+        symbolName
     );
 
     return (jint) result;
 }
 
+/*
+ * Update Android native library search path.
+ */
 JNIEXPORT void JNICALL
 Java_com_movtery_zalithlauncher_bridge_ZLBridge_setLdLibraryPath(
     JNIEnv *env,
     jclass clazz,
     jstring ldLibraryPath
 ) {
+    (void) clazz;
+
     if (env == NULL || ldLibraryPath == NULL) {
         return;
     }
 
-    const char *ldLibPathUtf = (*env)->GetStringUTFChars(
-        env, ldLibraryPath, NULL
+    const char *path = (*env)->GetStringUTFChars(
+        env,
+        ldLibraryPath,
+        NULL
     );
 
-    if (ldLibPathUtf == NULL) {
+    if (path == NULL || (*env)->ExceptionCheck(env)) {
         return;
     }
 
-    void *libdl_handle = dlopen("libdl.so", RTLD_LAZY);
+    void *handle = dlopen(
+        "libdl.so",
+        RTLD_LAZY
+    );
 
-    if (libdl_handle == NULL) {
-        LOG_TO_E("Unable to open libdl.so: %s", dlerror());
+    if (handle == NULL) {
+        LOG_TO_E(
+            "Unable to open libdl.so: %s",
+            dlerror()
+        );
 
         (*env)->ReleaseStringUTFChars(
-            env, ldLibraryPath, ldLibPathUtf
+            env,
+            ldLibraryPath,
+            path
         );
+
         return;
     }
 
     dlerror();
-    void *updateLdLibPath = dlsym(
-        libdl_handle, "android_update_LD_LIBRARY_PATH"
+
+    void *symbol = dlsym(
+        handle,
+        "android_update_LD_LIBRARY_PATH"
     );
 
     const char *error = dlerror();
 
-    if (updateLdLibPath == NULL || error != NULL) {
+    if (symbol == NULL || error != NULL) {
         dlerror();
-        updateLdLibPath = dlsym(
-            libdl_handle,
+
+        symbol = dlsym(
+            handle,
             "__loader_android_update_LD_LIBRARY_PATH"
         );
+
         error = dlerror();
     }
 
-    if (updateLdLibPath == NULL || error != NULL) {
+    if (symbol == NULL || error != NULL) {
         LOG_TO_E(
             "Unable to find android_update_LD_LIBRARY_PATH: %s",
             error != NULL ? error : "symbol not found"
         );
 
-        dlclose(libdl_handle);
+        dlclose(handle);
 
         (*env)->ReleaseStringUTFChars(
-            env, ldLibraryPath, ldLibPathUtf
+            env,
+            ldLibraryPath,
+            path
         );
+
         return;
     }
 
-    android_update_LD_LIBRARY_PATH_t updateFunction =
-        (android_update_LD_LIBRARY_PATH_t) updateLdLibPath;
+    android_update_LD_LIBRARY_PATH_t updatePath =
+        (android_update_LD_LIBRARY_PATH_t) symbol;
 
-    updateFunction((char *) ldLibPathUtf);
+    updatePath((char *) path);
 
     (*env)->ReleaseStringUTFChars(
-        env, ldLibraryPath, ldLibPathUtf
+        env,
+        ldLibraryPath,
+        path
     );
 
-    dlclose(libdl_handle);
+    dlclose(handle);
 }
 
+/*
+ * Load a native library globally.
+ */
 JNIEXPORT jboolean JNICALL
 Java_com_movtery_zalithlauncher_bridge_ZLBridge_dlopen(
     JNIEnv *env,
     jclass clazz,
     jstring name
 ) {
+    (void) clazz;
+
     if (env == NULL || name == NULL) {
         return JNI_FALSE;
     }
 
-    const char *nameUtf = (*env)->GetStringUTFChars(
-        env, name, NULL
+    const char *libraryName = (*env)->GetStringUTFChars(
+        env,
+        name,
+        NULL
     );
 
-    if (nameUtf == NULL) {
+    if (libraryName == NULL || (*env)->ExceptionCheck(env)) {
         return JNI_FALSE;
     }
 
     void *handle = dlopen(
-        nameUtf,
+        libraryName,
         RTLD_GLOBAL | RTLD_LAZY
     );
 
@@ -368,90 +455,130 @@ Java_com_movtery_zalithlauncher_bridge_ZLBridge_dlopen(
 
         LOG_TO_E(
             "DLOPEN: %s failed: %s",
-            nameUtf,
+            libraryName,
             error != NULL ? error : "unknown error"
         );
     } else {
-        LOG_TO_D("DLOPEN: %s success", nameUtf);
+        LOG_TO_D(
+            "DLOPEN: %s success",
+            libraryName
+        );
 
         /*
-         * Do not dlclose here.
-         * The library is intentionally kept loaded globally.
+         * Keep the library loaded globally.
+         * Do not call dlclose() here.
          */
     }
 
-    (*env)->ReleaseStringUTFChars(env, name, nameUtf);
+    (*env)->ReleaseStringUTFChars(
+        env,
+        name,
+        libraryName
+    );
 
     return handle != NULL ? JNI_TRUE : JNI_FALSE;
 }
 
+/*
+ * Get the JavaVM pointer.
+ */
 JNIEXPORT jlong JNICALL
 Java_com_movtery_zalithlauncher_bridge_ZLBridge_getJavaVMPointer(
     JNIEnv *env,
     jclass clazz
 ) {
+    (void) env;
+    (void) clazz;
+
     if (pojav_environ == NULL ||
         pojav_environ->dalvikJavaVMPtr == NULL) {
         return 0;
     }
 
-    return (jlong) (intptr_t) pojav_environ->dalvikJavaVMPtr;
+    return (jlong) (intptr_t)
+        pojav_environ->dalvikJavaVMPtr;
 }
 
+/*
+ * Convert jobject into a hexadecimal global-reference value.
+ */
 JNIEXPORT jstring JNICALL
 Java_com_movtery_zalithlauncher_bridge_ZLBridge_jObjectToString(
     JNIEnv *env,
     jclass clazz,
     jobject object
 ) {
+    (void) clazz;
+
     if (env == NULL || object == NULL) {
         return NULL;
     }
 
-    jobject global_ref = (*env)->NewGlobalRef(env, object);
+    jobject globalRef = (*env)->NewGlobalRef(
+        env,
+        object
+    );
 
-    if (global_ref == NULL) {
+    if (globalRef == NULL || (*env)->ExceptionCheck(env)) {
         return NULL;
     }
 
-    char buf[32];
+    char buffer[32];
 
     snprintf(
-        buf,
-        sizeof(buf),
+        buffer,
+        sizeof(buffer),
         "%llx",
-        (unsigned long long) (uintptr_t) global_ref
+        (unsigned long long) (uintptr_t) globalRef
     );
 
-    return (*env)->NewStringUTF(env, buf);
+    return (*env)->NewStringUTF(
+        env,
+        buffer
+    );
 }
 
+/*
+ * Change the current working directory.
+ */
 JNIEXPORT jint JNICALL
 Java_com_movtery_zalithlauncher_bridge_ZLBridge_chdir(
     JNIEnv *env,
     jclass clazz,
     jstring nameStr
 ) {
+    (void) clazz;
+
     if (env == NULL || nameStr == NULL) {
         return -1;
     }
 
-    const char *name = (*env)->GetStringUTFChars(
-        env, nameStr, NULL
+    const char *path = (*env)->GetStringUTFChars(
+        env,
+        nameStr,
+        NULL
     );
 
-    if (name == NULL) {
+    if (path == NULL || (*env)->ExceptionCheck(env)) {
         return -1;
     }
 
-    int retval = chdir(name);
+    int result = chdir(path);
 
-    (*env)->ReleaseStringUTFChars(env, nameStr, name);
+    (*env)->ReleaseStringUTFChars(
+        env,
+        nameStr,
+        path
+    );
 
-    return retval;
+    return (jint) result;
 }
 
-JNIEnv* get_attached_env(JavaVM* jvm) {
+/*
+ * Get JNIEnv for the current thread.
+ * If detached, attach the thread to the VM.
+ */
+JNIEnv *get_attached_env(JavaVM *jvm) {
     if (jvm == NULL) {
         return NULL;
     }
@@ -460,7 +587,7 @@ JNIEnv* get_attached_env(JavaVM* jvm) {
 
     jint status = (*jvm)->GetEnv(
         jvm,
-        (void**) &env,
+        (void **) &env,
         JNI_VERSION_1_4
     );
 
@@ -469,11 +596,13 @@ JNIEnv* get_attached_env(JavaVM* jvm) {
     }
 
     if (status == JNI_EDETACHED) {
-        if ((*jvm)->AttachCurrentThread(
+        status = (*jvm)->AttachCurrentThread(
             jvm,
-            (void**) &env,
+            (void **) &env,
             NULL
-        ) == JNI_OK) {
+        );
+
+        if (status == JNI_OK) {
             return env;
         }
     }
@@ -481,6 +610,9 @@ JNIEnv* get_attached_env(JavaVM* jvm) {
     return NULL;
 }
 
+/*
+ * Notify the Java launcher.
+ */
 bool notifyLauncher(
     JNIEnv *dvm_env,
     int type,
@@ -497,10 +629,12 @@ bool notifyLauncher(
     }
 
     jintArray actionArray = (*dvm_env)->NewIntArray(
-        dvm_env, len
+        dvm_env,
+        len
     );
 
-    if (actionArray == NULL) {
+    if (actionArray == NULL ||
+        (*dvm_env)->ExceptionCheck(dvm_env)) {
         return false;
     }
 
@@ -515,7 +649,11 @@ bool notifyLauncher(
     }
 
     if ((*dvm_env)->ExceptionCheck(dvm_env)) {
-        (*dvm_env)->DeleteLocalRef(dvm_env, actionArray);
+        (*dvm_env)->DeleteLocalRef(
+            dvm_env,
+            actionArray
+        );
+
         return false;
     }
 
@@ -527,7 +665,10 @@ bool notifyLauncher(
         actionArray
     );
 
-    (*dvm_env)->DeleteLocalRef(dvm_env, actionArray);
+    (*dvm_env)->DeleteLocalRef(
+        dvm_env,
+        actionArray
+    );
 
     if ((*dvm_env)->ExceptionCheck(dvm_env)) {
         return false;
@@ -536,64 +677,82 @@ bool notifyLauncher(
     return result == JNI_TRUE;
 }
 
+/*
+ * Copy a Java int[] between JNI environments.
+ */
 jintArray convertIntArrayJVM(
     JNIEnv *srcEnv,
     JNIEnv *dstEnv,
     jintArray srcIntArray
 ) {
-    if (srcEnv == NULL || dstEnv == NULL ||
+    if (srcEnv == NULL ||
+        dstEnv == NULL ||
         srcIntArray == NULL) {
         return NULL;
     }
 
-    jsize len = (*srcEnv)->GetArrayLength(
-        srcEnv, srcIntArray
+    jsize length = (*srcEnv)->GetArrayLength(
+        srcEnv,
+        srcIntArray
     );
 
     if ((*srcEnv)->ExceptionCheck(srcEnv)) {
         return NULL;
     }
 
-    jintArray dstIntArray = (*dstEnv)->NewIntArray(
-        dstEnv, len
+    jintArray result = (*dstEnv)->NewIntArray(
+        dstEnv,
+        length
     );
 
-    if (dstIntArray == NULL) {
+    if (result == NULL ||
+        (*dstEnv)->ExceptionCheck(dstEnv)) {
         return NULL;
     }
 
-    if (len == 0) {
-        return dstIntArray;
+    if (length == 0) {
+        return result;
     }
 
-    jint *srcPtr = (*srcEnv)->GetIntArrayElements(
-        srcEnv, srcIntArray, NULL
+    jint *values = (*srcEnv)->GetIntArrayElements(
+        srcEnv,
+        srcIntArray,
+        NULL
     );
 
-    if (srcPtr == NULL) {
-        (*dstEnv)->DeleteLocalRef(dstEnv, dstIntArray);
+    if (values == NULL ||
+        (*srcEnv)->ExceptionCheck(srcEnv)) {
+        (*dstEnv)->DeleteLocalRef(
+            dstEnv,
+            result
+        );
+
         return NULL;
     }
 
     (*dstEnv)->SetIntArrayRegion(
         dstEnv,
-        dstIntArray,
+        result,
         0,
-        len,
-        srcPtr
+        length,
+        values
     );
 
     (*srcEnv)->ReleaseIntArrayElements(
         srcEnv,
         srcIntArray,
-        srcPtr,
+        values,
         JNI_ABORT
     );
 
     if ((*dstEnv)->ExceptionCheck(dstEnv)) {
-        (*dstEnv)->DeleteLocalRef(dstEnv, dstIntArray);
+        (*dstEnv)->DeleteLocalRef(
+            dstEnv,
+            result
+        );
+
         return NULL;
     }
 
-    return dstIntArray;
+    return result;
 }
