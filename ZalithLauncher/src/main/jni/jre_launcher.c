@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "environ.h"
+#include "environ/environ.h"
 
 #define ENV_TAG "Environ"
 
