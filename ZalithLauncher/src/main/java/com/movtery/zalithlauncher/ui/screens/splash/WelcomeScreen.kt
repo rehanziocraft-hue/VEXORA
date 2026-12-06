@@ -1,3 +1,4 @@
+
 /*
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
@@ -13,7 +14,7 @@
  * See the GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ * along with this program. If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
  */
 
 package com.movtery.zalithlauncher.ui.screens.splash
@@ -126,7 +127,6 @@ fun WelcomeScreen(
         ) { screenType ->
             when (screenType) {
                 ScreenType.Watch -> {
-                    // 手表等方形或略宽的极小屏布局
                     WatchWelcomeScreen(
                         isVisible = isVisible,
                         started = started,
@@ -140,7 +140,6 @@ fun WelcomeScreen(
                     )
                 }
                 ScreenType.Tablet -> {
-                    // 平板布局
                     TabletWelcomeScreen(
                         isVisible = isVisible,
                         started = started,
@@ -154,7 +153,6 @@ fun WelcomeScreen(
                     )
                 }
                 ScreenType.Phone -> {
-                    // 手机横板布局
                     val availableWidth = minOf(maxWidth, 1280.dp) - 60.dp
                     val terminalWidth = availableWidth * (1.35f / 2.35f) - 20.dp
 
@@ -165,7 +163,6 @@ fun WelcomeScreen(
                             .padding(all = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        // 终端卡片布局
                         WelcomeTerminal(
                             isVisible = isVisible,
                             modifier = Modifier
@@ -251,7 +248,6 @@ private fun WelcomeTerminal(
     var welcomeText by remember { mutableStateOf("") }
     var welcomeFinished by remember { mutableStateOf(false) }
     val cursorTransition = rememberInfiniteTransition(label = "WelcomeCursor")
-    // 终端指针循环动画
     val cursorAlpha by cursorTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1f,
@@ -268,7 +264,6 @@ private fun WelcomeTerminal(
         label = "WelcomeCursorAlpha"
     )
 
-    // 控制WELCOME标题的打字动画
     LaunchedEffect(Unit) {
         welcomeText = ""
         welcomeFinished = false
@@ -278,7 +273,6 @@ private fun WelcomeTerminal(
             delay(85.milliseconds)
         }
 
-        // 中途小小休息
         delay(420.milliseconds)
 
         "COME!".forEach { character ->
@@ -335,7 +329,6 @@ private fun WelcomeTerminal(
                     .fillMaxSize()
                     .padding(all = contentPadding)
             ) {
-                // 左上角标签
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
@@ -366,7 +359,6 @@ private fun WelcomeTerminal(
                         letterSpacing = if (compact) (-1).sp else (-2).sp,
                         maxLines = 1
                     )
-                    // 模拟终端指针
                     Text(
                         modifier = Modifier.alpha(cursorAlpha),
                         text = "_",
@@ -520,7 +512,6 @@ private fun TabletWelcomeScreen(
                     modifier = Modifier.welcomeEntrance(isVisible = isVisible, delayMillis = 300)
                 )
 
-                // 终端卡片布局
                 WelcomeTerminal(
                     isVisible = isVisible,
                     modifier = Modifier
@@ -597,7 +588,7 @@ private fun WelcomeInformation(
     }
 }
 
-/** 产品横幅 */
+/** Product banner */
 @Composable
 private fun ProductBanner(
     modifier: Modifier = Modifier,
@@ -613,7 +604,7 @@ private fun ProductBanner(
     ) {
         Image(
             modifier = Modifier.size(if (compact) 36.dp else 52.dp),
-            painter = painterResource(R.drawable.img_launcher),
+            painter = painterResource(R.mipmap.vexora_icon),
             contentDescription = null
         )
 
