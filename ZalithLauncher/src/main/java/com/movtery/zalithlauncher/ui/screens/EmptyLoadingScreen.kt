@@ -1,3 +1,4 @@
+
 package com.movtery.zalithlauncher.ui.screens
 
 import androidx.compose.foundation.Image
@@ -30,7 +31,7 @@ fun EmptyLoadingScreen(
         ) {
             Image(
                 modifier = Modifier.size(58.dp),
-                painter = painterResource(R.drawable.img_launcher),
+                painter = painterResource(R.mipmap.vexora_icon),
                 contentDescription = stringResource(R.string.generic_loading)
             )
             LinearWavyProgressIndicator(
