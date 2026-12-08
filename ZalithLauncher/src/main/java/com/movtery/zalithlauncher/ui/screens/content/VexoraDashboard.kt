@@ -1,9 +1,7 @@
-
 package com.movtery.zalithlauncher.ui.screens.content
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,8 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -149,6 +144,7 @@ fun VexoraDashboard(
                 modifier = Modifier.weight(1f),
                 onClick = onVersions
             )
+
             QuickCard(
                 title = "MODS",
                 subtitle = "Customize game",
@@ -167,6 +163,7 @@ fun VexoraDashboard(
                 modifier = Modifier.weight(1f),
                 onClick = onMusic
             )
+
             QuickCard(
                 title = "SETTINGS",
                 subtitle = "Launcher setup",
@@ -192,12 +189,19 @@ fun VexoraDashboard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
+
                 Text(
-                    text = "Customize your launcher with your own photo or video background.",
+                    text = "PHOTO & VIDEO BACKGROUND",
+                    color = VexoraText,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                )
+
+                Text(
+                    text = "Custom background support is coming soon.",
                     color = VexoraMuted,
                     fontSize = 12.sp
                 )
-                VexoraDynamicStudio()
             }
         }
 
@@ -217,12 +221,15 @@ fun VexoraDashboard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
+
                 Spacer(modifier = Modifier.height(6.dp))
+
                 Text(
                     text = "VEXORA Prototype 0.1.0",
                     color = VexoraText,
                     fontWeight = FontWeight.SemiBold
                 )
+
                 Text(
                     text = "Your launcher. Your style. Your world.",
                     color = VexoraMuted,
@@ -268,6 +275,7 @@ private fun QuickCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp
             )
+
             Text(
                 text = subtitle,
                 color = VexoraMuted,
