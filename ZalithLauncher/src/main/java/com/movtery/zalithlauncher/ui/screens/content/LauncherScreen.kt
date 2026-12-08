@@ -1,4 +1,3 @@
-
 /*
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
@@ -62,8 +61,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -104,14 +101,10 @@ import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.CommonVersionInfoLayout
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeGrid
 import com.movtery.zalithlauncher.ui.screens.content.home.LocalActionMenuDrag
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
 import com.movtery.zalithlauncher.ui.screens.content.home.rememberActionMenuDragState
-import com.movtery.zalithlauncher.ui.screens.content.home.server.LocalServerCardQuickPlay
-import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardLauncher
-import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardVersionSettings
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.rememberSettingsCardShape
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -137,7 +130,6 @@ fun LauncherScreen(
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
     LaunchedEffect(Unit) {
-        //发起新手引导
         startGuideOnce(GuideKeys.Main)
     }
 
@@ -148,13 +140,15 @@ fun LauncherScreen(
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val dockedSide = LauncherSettings.launcherActionMenuSide.state
         val dragState = rememberActionMenuDragState(
-            onCommit = { side -> LauncherSettings.launcherActionMenuSide.save(side) }
+            onCommit = { side ->
+                LauncherSettings.launcherActionMenuSide.save(side)
+            }
         )
+
         dragState.dockedSide = dockedSide
         dragState.isRtl = isRtl
 
         LaunchedEffect(isVisible) {
-            //屏幕切走时打断进行中的拖拽
             if (!isVisible) dragState.onDragCancel()
         }
 
@@ -167,14 +161,20 @@ fun LauncherScreen(
         ) {
             val parentWidthPx = constraints.maxWidth.toFloat()
             dragState.parentWidthPx = parentWidthPx
-            dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
-            dragState.menuSpanPx = parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
+            dragState.outerPaddingPx =
+                with(LocalDensity.current) {
+                    ActionMenuOuterPadding.toPx()
+                }
 
-            //拖拽期间以预览侧为准
+            dragState.menuSpanPx =
+                parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
+
             val effectiveSide = dragState.previewSide ?: dockedSide
 
-            //卡片尺寸与停泊槽内容区保持一致
-            val cardWidth = maxWidth * (ActionMenuWeight / (ActionMenuWeight + ContentWeight)) - ActionMenuOuterPadding
+            val cardWidth =
+                maxWidth * (ActionMenuWeight / (ActionMenuWeight + ContentWeight)) -
+                    ActionMenuOuterPadding
+
             val cardHeight = maxHeight - ActionMenuOuterPadding * 2
 
             val toAccountManageScreen: () -> Unit = {
@@ -182,50 +182,66 @@ fun LauncherScreen(
                     screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
                 )
             }
+
             val toVersionManageScreen: () -> Unit = {
                 backStackViewModel.mainScreen.removeAndNavigateTo(
                     remove = NestedNavKey.VersionSettings::class,
                     screenKey = NormalNavKey.VersionsManager
                 )
             }
+
             val toVersionSettingsScreen: () -> Unit = {
                 VersionsManager.currentVersion.value?.let { version ->
                     navigateToVersions(version)
                 }
             }
 
-            // 内容区域
+            // Main content
             Row(modifier = Modifier.fillMaxSize()) {
-                // ActionMenu 对接到了 Start，留出空位
+
                 if (dockedSide == ActionMenuSide.START) {
                     Spacer(modifier = Modifier.weight(ActionMenuWeight))
                 }
 
-                CompositionLocalProvider(
-                    LocalUriHandler provides object : UriHandler {
-                        override fun openUri(uri: String) {
-                            onOpenLink(uri)
-                        }
-                    }
-                ) {
-                    ContentMenu(
-                        modifier = Modifier
-                            .guideNode(
-                                key = GuideKeys.Main.Step.CardTip,
-                                holeShape = RectangleShape
+                // VEXORA DASHBOARD
+                Box(
+                    modifier = Modifier
+                        .guideNode(
+                            key = GuideKeys.Main.Step.CardTip,
+                            holeShape = RectangleShape
+                        )
+                        .weight(ContentWeight)
+                        .fillMaxHeight()
+                        .offset {
+                            IntOffset(
+                                x = dragState.previewShift.value.roundToInt(),
+                                y = 0
                             )
-                            .weight(ContentWeight)
-                            .offset { IntOffset(x = dragState.previewShift.value.roundToInt(), y = 0) },
-                        isVisible = isVisible,
-                        onLaunchGame = { version ->
-                            onLaunchGame(version)
+                        }
+                ) {
+                    VexoraDashboard(
+                        onPlay = {
+                            onLaunchGame(null)
                         },
-                        onQuickPlayServer = onQuickPlayServer,
-                        onOpenVersionSettings = navigateToVersions
+                        onMusic = {
+                            backStackViewModel.mainScreen.navigateTo(
+                                screenKey = NormalNavKey.VexoraMusic
+                            )
+                        },
+                        onVersions = toVersionManageScreen,
+                        onMods = {
+                            backStackViewModel.mainScreen.navigateTo(
+                                screenKey = NormalNavKey.Versions.ModsManager
+                            )
+                        },
+                        onSettings = {
+                            backStackViewModel.mainScreen.navigateTo(
+                                screenKey = NormalNavKey.Settings.Launcher
+                            )
+                        }
                     )
                 }
 
-                // ActionMenu 对接到了 End，留出空位
                 if (dockedSide == ActionMenuSide.END) {
                     Spacer(modifier = Modifier.weight(ActionMenuWeight))
                 }
@@ -238,10 +254,20 @@ fun LauncherScreen(
                             val translation = if (dragState.floating) {
                                 dragState.cardPosition
                             } else {
-                                dragState.landingOf(effectiveSide) + dragState.settleOffset.value
+                                dragState.landingOf(effectiveSide) +
+                                    dragState.settleOffset.value
                             }
-                            val x = if (isRtl) parentWidthPx - cardWidth.toPx() - translation.x else translation.x
-                            IntOffset(x.roundToInt(), translation.y.roundToInt())
+
+                            val x = if (isRtl) {
+                                parentWidthPx - cardWidth.toPx() - translation.x
+                            } else {
+                                translation.x
+                            }
+
+                            IntOffset(
+                                x.roundToInt(),
+                                translation.y.roundToInt()
+                            )
                         }
                         .size(cardWidth, cardHeight)
                 ) {
@@ -250,7 +276,11 @@ fun LauncherScreen(
                         isVisible = isVisible,
                         dockedSide = dockedSide,
                         onLaunchGame = onLaunchGame,
-                        swapDirection = if (dockedSide == ActionMenuSide.END) AnimatedDirection.Right else AnimatedDirection.Left,
+                        swapDirection = if (dockedSide == ActionMenuSide.END) {
+                            AnimatedDirection.Right
+                        } else {
+                            AnimatedDirection.Left
+                        },
                         pickUpScale = { dragState.scale },
                         toAccountManageScreen = toAccountManageScreen,
                         toVersionManageScreen = toVersionManageScreen,
@@ -259,7 +289,7 @@ fun LauncherScreen(
                 }
             }
 
-            // VEXORA MUSIC button
+            // VEXORA MUSIC shortcut
             Text(
                 text = "♫ VEXORA MUSIC",
                 modifier = Modifier
@@ -274,32 +304,6 @@ fun LauncherScreen(
                 color = MaterialTheme.colorScheme.primary
             )
         }
-    }
-}
-
-@Composable
-private fun ContentMenu(
-    isVisible: Boolean,
-    onLaunchGame: (Version) -> Unit,
-    onQuickPlayServer: (Version?, String) -> Unit,
-    onOpenVersionSettings: (Version) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val ctx = rememberAnimatedContext(isVisible = isVisible)
-    val gridState = rememberCardGridState()
-
-    CompositionLocalProvider(
-        LocalHomeCardLauncher provides onLaunchGame,
-        LocalHomeCardVersionSettings provides onOpenVersionSettings,
-        LocalServerCardQuickPlay provides onQuickPlayServer
-    ) {
-        HomeGrid(
-            state = gridState,
-            isVisible = isVisible,
-            modifier = modifier
-                .fillMaxSize()
-                .animated(ctx)
-        )
     }
 }
 
@@ -329,7 +333,12 @@ private fun AccountAvatarRow(
         } else {
             Icon(
                 modifier = Modifier
-                    .padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
+                    .padding(
+                        start = 8.dp,
+                        end = 4.dp,
+                        top = 2.dp,
+                        bottom = 2.dp
+                    )
                     .size(placeholderSize),
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = null
@@ -341,10 +350,12 @@ private fun AccountAvatarRow(
             verticalArrangement = Arrangement.spacedBy(textSpacer)
         ) {
             Text(
-                text = account?.username ?: stringResource(R.string.account_add_new_account),
+                text = account?.username
+                    ?: stringResource(R.string.account_add_new_account),
                 maxLines = 1,
                 style = MaterialTheme.typography.titleSmall
             )
+
             if (account != null) {
                 Text(
                     text = getAccountTypeName(account),
@@ -373,8 +384,12 @@ private fun VersionListMenu(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.width(260.dp),
         offset = DpOffset(
-            x = with(LocalDensity.current) { menuAnchorX.toDp() },
-            y = with(LocalDensity.current) { (-menuAnchorHeight).toDp() } - 8.dp
+            x = with(LocalDensity.current) {
+                menuAnchorX.toDp()
+            },
+            y = with(LocalDensity.current) {
+                (-menuAnchorHeight).toDp()
+            } - 8.dp
         ),
         shape = MaterialTheme.shapes.extraLarge
     ) {
@@ -390,6 +405,7 @@ private fun VersionListMenu(
                             version = version0,
                             iconSize = 28.dp
                         )
+
                         IconButton(
                             onClick = {
                                 onLaunchGame(version0)
@@ -397,8 +413,12 @@ private fun VersionListMenu(
                             }
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_play_arrow_filled),
-                                contentDescription = stringResource(R.string.main_launch_game),
+                                painter = painterResource(
+                                    R.drawable.ic_play_arrow_filled
+                                ),
+                                contentDescription = stringResource(
+                                    R.string.main_launch_game
+                                ),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -426,7 +446,6 @@ private fun Modifier.versionLayout(
         onLongClick = requestOpenVersionList,
     )
 
-
 @Composable
 private fun VersionsContent(
     version: Version?,
@@ -439,7 +458,9 @@ private fun VersionsContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         var showList by remember { mutableStateOf(false) }
-        var versionManagerRow by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        var versionManagerRow by remember {
+            mutableStateOf<LayoutCoordinates?>(null)
+        }
 
         if (version == null) {
             Row(
@@ -458,7 +479,9 @@ private fun VersionsContent(
 
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_right_rounded),
-                    contentDescription = stringResource(R.string.versions_manage_install_new)
+                    contentDescription = stringResource(
+                        R.string.versions_manage_install_new
+                    )
                 )
             }
         } else {
@@ -468,26 +491,31 @@ private fun VersionsContent(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 版本列表
                 VersionListMenu(
                     show = showList,
                     versions = versions,
                     menuAnchor = versionManagerRow,
                     version = version,
                     onLaunchGame = onLaunchGame,
-                    onDismissRequest = { showList = false },
+                    onDismissRequest = {
+                        showList = false
+                    },
                 )
 
-                // 版本名称/描述
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .versionLayout(
                             swapToVersionManage = toVersionManageScreen,
-                            requestOpenVersionList = { showList = versions.isNotEmpty() }
+                            requestOpenVersionList = {
+                                showList = versions.isNotEmpty()
+                            }
                         )
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
+                        .padding(
+                            horizontal = 8.dp,
+                            vertical = 12.dp
+                        )
                         .onGloballyPositioned { coordinates ->
                             versionManagerRow = coordinates
                         }
@@ -496,6 +524,7 @@ private fun VersionsContent(
                         text = version.getVersionName(),
                         style = MaterialTheme.typography.labelMedium,
                     )
+
                     if (version.isValid()) {
                         MarqueeText(
                             text = version.getVersionSummary(),
@@ -505,7 +534,6 @@ private fun VersionsContent(
                 }
             }
 
-            // 启动游戏按钮
             ScalingIconButton(
                 modifier = Modifier.padding(end = 8.dp),
                 onClick = {
@@ -514,7 +542,9 @@ private fun VersionsContent(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_play_arrow_filled),
-                    contentDescription = stringResource(R.string.main_launch_game),
+                    contentDescription = stringResource(
+                        R.string.main_launch_game
+                    ),
                 )
             }
         }
@@ -530,27 +560,47 @@ private fun PetModelContent(
     val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // 偏航角符号与停泊侧相反，让模型面向屏幕内容一侧
+
     val (yaw, lightAzimuth) = remember(dockedSide, isRtl) {
         fun sum(base: Float): Float {
-            return ((if (dockedSide == ActionMenuSide.START) base else -base) * (if (isRtl) -1 else 1))
+            return (
+                (if (dockedSide == ActionMenuSide.START) base else -base) *
+                    (if (isRtl) -1 else 1)
+                )
         }
+
         Math.toRadians(sum(35f).toDouble()).toFloat() to sum(20f)
     }
 
     val armModel = account?.skinModelType?.toArmModel()
     val skinStamp = account?.getSkinFile()?.lastModified()
     val capeStamp = account?.getCapeFile()?.lastModified()
-    val skinBytes by produceState<ByteArray?>(null, account, refreshWardrobe, skinStamp) {
+
+    val skinBytes by produceState<ByteArray?>(
+        null,
+        account,
+        refreshWardrobe,
+        skinStamp
+    ) {
         value = withContext(Dispatchers.IO) {
-            account?.getSkinFile()?.takeIf { it.exists() }
-                ?.inputStream()?.use { it.readBytes() }
+            account?.getSkinFile()
+                ?.takeIf { it.exists() }
+                ?.inputStream()
+                ?.use { it.readBytes() }
         }
     }
-    val capeBytes by produceState<ByteArray?>(null, account, refreshWardrobe, capeStamp) {
+
+    val capeBytes by produceState<ByteArray?>(
+        null,
+        account,
+        refreshWardrobe,
+        capeStamp
+    ) {
         value = withContext(Dispatchers.IO) {
-            account?.getCapeFile()?.takeIf { it.exists() }
-                ?.inputStream()?.use { it.readBytes() }
+            account?.getCapeFile()
+                ?.takeIf { it.exists() }
+                ?.inputStream()
+                ?.use { it.readBytes() }
         }
     }
 
@@ -644,7 +694,9 @@ private fun ActionMenuContent(
                         preferSide = GuideSide.Above,
                     )
                     .alpha(
-                        if (LocalGuideStep.current == GuideKeys.Main.Step.VersionList) 0f else 1f
+                        if (LocalGuideStep.current ==
+                            GuideKeys.Main.Step.VersionList
+                        ) 0f else 1f
                     ),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -655,22 +707,31 @@ private fun ActionMenuContent(
                     ) {
                         LinearProgressIndicator(
                             modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 26.dp)
+                                .padding(
+                                    horizontal = 16.dp,
+                                    vertical = 26.dp
+                                )
                                 .fillMaxWidth()
                         )
                     }
                 } else {
-                    // 版本图标
                     version?.let {
                         BackgroundCard(
                             modifier = Modifier.fillMaxHeight(),
-                            shape = rememberSettingsCardShape(CardPosition.BottomStart),
+                            shape = rememberSettingsCardShape(
+                                CardPosition.BottomStart
+                            ),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxHeight()
-                                    .clickable(onClick = toVersionSettingsScreen)
-                                    .padding(start = 12.dp, end = 8.dp),
+                                    .clickable(
+                                        onClick = toVersionSettingsScreen
+                                    )
+                                    .padding(
+                                        start = 12.dp,
+                                        end = 8.dp
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CutoutBox(
@@ -680,8 +741,12 @@ private fun ActionMenuContent(
                                     overlay = {
                                         Icon(
                                             modifier = Modifier.size(16.dp),
-                                            painter = painterResource(R.drawable.ic_settings_filled),
-                                            contentDescription = stringResource(R.string.versions_manage_settings)
+                                            painter = painterResource(
+                                                R.drawable.ic_settings_filled
+                                            ),
+                                            contentDescription = stringResource(
+                                                R.string.versions_manage_settings
+                                            )
                                         )
                                     }
                                 ) {
@@ -701,7 +766,9 @@ private fun ActionMenuContent(
                         shape = if (version == null) {
                             bottomShape
                         } else {
-                            rememberSettingsCardShape(CardPosition.BottomEnd)
+                            rememberSettingsCardShape(
+                                CardPosition.BottomEnd
+                            )
                         },
                     ) {
                         VersionsContent(
