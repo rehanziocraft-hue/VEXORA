@@ -37,7 +37,9 @@ fun VexoraDashboard(
     onMusic: () -> Unit = {},
     onVersions: () -> Unit = {},
     onMods: () -> Unit = {},
-    onSettings: () -> Unit = {}
+    onSettings: () -> Unit = {},
+    onResourcePacks: () -> Unit = {},
+    onAi: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -158,6 +160,13 @@ fun VexoraDashboard(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             QuickCard(
+                title = "RESOURCE PACKS",
+                subtitle = "Textures & visuals",
+                modifier = Modifier.weight(1f),
+                onClick = onResourcePacks
+            )
+
+            QuickCard(
                 title = "MUSIC",
                 subtitle = "Your playlists",
                 modifier = Modifier.weight(1f),
@@ -171,6 +180,23 @@ fun VexoraDashboard(
                 onClick = onSettings
             )
         }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = VexoraPanel)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("VEXORA AI COMPANION", color = VexoraPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Your launcher assistant", color = VexoraText, fontWeight = FontWeight.SemiBold)
+                Text("Chat and voice companion prototype", color = VexoraMuted, fontSize = 12.sp)
+                Button(onClick = onAi, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VexoraPurple)) {
+                    Text("OPEN VEXORA AI", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        VexoraDynamicStudio()
 
         Card(
             modifier = Modifier.fillMaxWidth(),
