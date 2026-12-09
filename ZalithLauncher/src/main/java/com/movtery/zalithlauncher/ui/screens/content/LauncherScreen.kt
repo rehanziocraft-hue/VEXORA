@@ -127,6 +127,7 @@ fun LauncherScreen(
     onLaunchGame: (Version?) -> Unit,
     onQuickPlayServer: (Version?, String) -> Unit,
     onOpenLink: (String) -> Unit,
+    onOpenAi: () -> Unit = {},
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
     LaunchedEffect(Unit) {
@@ -238,7 +239,13 @@ fun LauncherScreen(
                             backStackViewModel.mainScreen.navigateTo(
                                 screenKey = NormalNavKey.Settings.Launcher
                             )
-                        }
+                        },
+                        onResourcePacks = {
+                            backStackViewModel.mainScreen.navigateTo(
+                                screenKey = NormalNavKey.Versions.ResourcePackManager
+                            )
+                        },
+                        onAi = onOpenAi
                     )
                 }
 
