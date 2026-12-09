@@ -455,8 +455,10 @@ private fun UtilityValue(
 private fun formatUtilityBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(java.util.Locale.ROOT, "%.0f MB", kb / 1024.0 * 1024.0)
-    val gb = kb / 1024.0
+    if (kb < 1024.0) return String.format(java.util.Locale.ROOT, "%.0f KB", kb)
+    val mb = kb / 1024.0
+    if (mb < 1024.0) return String.format(java.util.Locale.ROOT, "%.0f MB", mb)
+    val gb = mb / 1024.0
     if (gb < 1024.0) return String.format(java.util.Locale.ROOT, "%.1f GB", gb)
     return String.format(java.util.Locale.ROOT, "%.1f TB", gb / 1024.0)
 }
