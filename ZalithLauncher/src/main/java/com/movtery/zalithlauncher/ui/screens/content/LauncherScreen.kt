@@ -245,7 +245,7 @@ fun LauncherScreen(
                             if (version != null) {
                                 val versionSettings = NestedNavKey.VersionSettings(version)
                                 backStackViewModel.mainScreen.navigateTo(versionSettings)
-                                versionSettings.backStack.navigateTo(
+                                versionSettings.navigateTo(
                                     NormalNavKey.Versions.ResourcePackManager
                                 )
                             } else {
