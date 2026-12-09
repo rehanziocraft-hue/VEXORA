@@ -560,6 +560,9 @@ private fun NavigationUI(
                                 EventViewModel.Event.OpenLink(it)
                             )
                         },
+                        onOpenAi = {
+                            screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VexoraAI)
+                        },
                         startGuideOnce = { keys ->
                             eventViewModel.sendStartGuideOnce(keys)
                         }
