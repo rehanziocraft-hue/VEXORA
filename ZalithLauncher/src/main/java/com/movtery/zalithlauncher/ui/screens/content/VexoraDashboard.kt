@@ -1,5 +1,21 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
+import android.os.Environment
+import android.os.StatFs
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -172,6 +188,8 @@ fun VexoraDashboard(
             )
         }
 
+        VexoraUtilityPanel()
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -283,4 +301,162 @@ private fun QuickCard(
             )
         }
     }
+}
+
+
+@Composable
+private fun VexoraUtilityPanel() {
+    var memoryInfo by remember { mutableStateOf(0L to 0L) }
+    var storageInfo by remember { mutableStateOf(0L to 0L) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val runtime = Runtime.getRuntime()
+            val usedMemory = runtime.totalMemory() - runtime.freeMemory()
+            memoryInfo = usedMemory to runtime.maxMemory()
+
+            val stats = StatFs(Environment.getDataDirectory().path)
+            storageInfo = (stats.blockCountLong * stats.blockSizeLong) to
+                (stats.availableBlocksLong * stats.blockSizeLong)
+
+            delay(2500)
+        }
+    }
+
+    val animation = rememberInfiniteTransition(label = "vexora-core")
+    val rotation by animation.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4200, easing = LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "core-rotation"
+    )
+    val glow by animation.animateFloat(
+        initialValue = 0.62f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "core-glow"
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = VexoraPanel)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .graphicsLayer {
+                            rotationZ = rotation
+                            alpha = glow
+                        }
+                        .background(VexoraBlack, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "◆",
+                        color = VexoraPurple,
+                        fontSize = 29.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "VEXORA CORE",
+                        color = VexoraPurple,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    )
+                    Text(
+                        text = "UTILITY • LIGHT ANIMATION",
+                        color = VexoraMuted,
+                        fontSize = 9.sp
+                    )
+                }
+                Text(
+                    text = "0.0.1",
+                    color = VexoraMuted,
+                    fontSize = 9.sp
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                UtilityValue(
+                    title = "RAM USED",
+                    value = if (memoryInfo.second > 0L) {
+                        "${formatUtilityBytes(memoryInfo.first)} / ${formatUtilityBytes(memoryInfo.second)}"
+                    } else "Reading…",
+                    modifier = Modifier.weight(1f)
+                )
+                UtilityValue(
+                    title = "STORAGE FREE",
+                    value = if (storageInfo.first > 0L) {
+                        "${formatUtilityBytes(storageInfo.second)} free"
+                    } else "Reading…",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Text(
+                text = "FPS monitoring is available while Minecraft is running.",
+                color = VexoraMuted,
+                fontSize = 10.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun UtilityValue(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(VexoraBlack, RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = title,
+            color = VexoraMuted,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = value,
+            color = VexoraText,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+private fun formatUtilityBytes(bytes: Long): String {
+    if (bytes < 1024L) return "$bytes B"
+    val kb = bytes / 1024.0
+    if (kb < 1024.0) return String.format(java.util.Locale.ROOT, "%.0f MB", kb / 1024.0 * 1024.0)
+    val gb = kb / 1024.0
+    if (gb < 1024.0) return String.format(java.util.Locale.ROOT, "%.1f GB", gb)
+    return String.format(java.util.Locale.ROOT, "%.1f TB", gb / 1024.0)
 }
