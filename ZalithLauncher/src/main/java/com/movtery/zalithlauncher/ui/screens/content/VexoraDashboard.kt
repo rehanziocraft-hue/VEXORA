@@ -206,39 +206,6 @@ fun VexoraDashboard(
             )
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "VEXORA DYNAMIC STUDIO",
-                    color = VexoraPurple,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-
-                Text(
-                    text = "PHOTO & VIDEO BACKGROUND",
-                    color = VexoraText,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                )
-
-                Text(
-                    text = "Custom background support is coming soon.",
-                    color = VexoraMuted,
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = VexoraPanel
-            )
-        ) {
-            Column(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
