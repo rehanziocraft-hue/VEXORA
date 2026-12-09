@@ -241,9 +241,16 @@ fun LauncherScreen(
                             )
                         },
                         onResourcePacks = {
-                            backStackViewModel.mainScreen.navigateTo(
-                                screenKey = NormalNavKey.Versions.ResourcePackManager
-                            )
+                            val version = VersionsManager.currentVersion.value
+                            if (version != null) {
+                                val versionSettings = NestedNavKey.VersionSettings(version)
+                                backStackViewModel.mainScreen.navigateTo(versionSettings)
+                                versionSettings.backStack.navigateTo(
+                                    NormalNavKey.Versions.ResourcePackManager
+                                )
+                            } else {
+                                toVersionManageScreen()
+                            }
                         },
                         onAi = onOpenAi
                     )
