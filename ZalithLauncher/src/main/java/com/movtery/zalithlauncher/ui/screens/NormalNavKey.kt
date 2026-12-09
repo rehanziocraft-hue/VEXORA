@@ -45,6 +45,10 @@ sealed interface NormalNavKey : TitledNavKey {
     @Serializable
     data object VexoraMusic : NormalNavKey
 
+    /** VEXORA AI companion screen */
+    @Serializable
+    data object VexoraAI : NormalNavKey
+
     /** 账号管理屏幕 */
     @Serializable
     data class AccountManager(
