@@ -51,14 +51,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-private object VexoraAiColors {
-    val background = Color(0xFF090711)
-    val panel = Color(0xFF171322)
-    val purple = Color(0xFF9B4DFF)
-    val purpleLight = Color(0xFFC084FC)
-    val text = Color(0xFFF4EEFF)
-    val muted = Color(0xFFAAA0BA)
-    val message = Color(0xFF2A1D3D)
+private data class VexoraAiColors(
+    val background: Color,
+    val panel: Color,
+    val purple: Color,
+    val purpleLight: Color,
+    val text: Color,
+    val muted: Color,
+    val message: Color
+)
+
+@Composable
+private fun vexoraAiColors(): VexoraAiColors {
+    val scheme = MaterialTheme.colorScheme
+    return VexoraAiColors(
+        background = scheme.background,
+        panel = scheme.surface,
+        purple = scheme.primary,
+        purpleLight = scheme.secondary,
+        text = scheme.onSurface,
+        muted = scheme.onSurfaceVariant,
+        message = scheme.secondaryContainer
+    )
 }
 
 private data class VexoraAiMessage(
@@ -76,7 +90,7 @@ fun VexoraAiPrototypeScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val colors = VexoraAiColors
+    val colors = vexoraAiColors()
     val messages = remember {
         mutableStateListOf(
             VexoraAiMessage("Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨", true)
@@ -219,7 +233,7 @@ private fun CharacterSidePanel(
     ttsReady: Boolean,
     compact: Boolean = false
 ) {
-    val colors = VexoraAiColors
+    val colors = vexoraAiColors()
     val transition = rememberInfiniteTransition(label = "vexora-character-motion")
     val floatScale by transition.animateFloat(
         initialValue = 0.97f,
@@ -266,7 +280,7 @@ private fun CharacterSidePanel(
 
 @Composable
 private fun CharacterOrb(modifier: Modifier = Modifier) {
-    val colors = VexoraAiColors
+    val colors = vexoraAiColors()
     Box(
         modifier = modifier
             .background(
@@ -302,7 +316,7 @@ private fun CharacterDetails(
     ttsReady: Boolean,
     compact: Boolean = false
 ) {
-    val colors = VexoraAiColors
+    val colors = vexoraAiColors()
     Column(
         horizontalAlignment = if (compact) Alignment.Start else Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -344,7 +358,7 @@ private fun ConversationPanel(
     onSend: () -> Unit,
     ttsReady: Boolean
 ) {
-    val colors = VexoraAiColors
+    val colors = vexoraAiColors()
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
