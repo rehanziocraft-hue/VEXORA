@@ -78,6 +78,7 @@ fun VexoraAiPrototypeScreen(
     var speakReplies by remember { mutableStateOf(true) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    var avatarExpression by remember { mutableStateOf("✦") }
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { status ->
@@ -108,15 +109,37 @@ fun VexoraAiPrototypeScreen(
 
     fun demoReply(input: String): String {
         val normalized = input.lowercase(Locale.ROOT)
+        val english = normalized.contains("hello") || normalized.contains("how are") || normalized.contains("what") || normalized.contains("thanks")
+        val indonesian = normalized.contains("gimana") || normalized.contains("tolong") || normalized.contains("kamu")
         return when {
-            normalized.contains("minecraft") || normalized.contains("fps") ->
-                "Aku boleh bantu bincang tetapan Minecraft, mod, dan prestasi VEXORA. Untuk analisis tepat, sambungan AI sebenar akan diperlukan."
-            normalized.contains("hai") || normalized.contains("hello") || normalized.contains("helo") ->
-                "Hai! Apa yang sedang kamu buat hari ini?"
-            normalized.contains("nama") ->
-                "Aku VEXORA AI — pembantu digital dalam launcher VEXORA."
-            else ->
-                "Aku dah terima mesej: ‘$input’. Ini masih mod demo; enjin AI hybrid akan disambungkan pada fasa seterusnya."
+            normalized.contains("minecraft") || normalized.contains("fps") -> {
+                avatarExpression = "🎮"
+                if (english) "I can help with Minecraft settings, mods, and VEXORA performance."
+                else if (indonesian) "Aku bisa bantu bahas pengaturan Minecraft, mod, dan performa VEXORA."
+                else "Aku boleh bantu bincang tetapan Minecraft, mod, dan prestasi VEXORA."
+            }
+            normalized.contains("hai") || normalized.contains("hello") || normalized.contains("helo") -> {
+                avatarExpression = "☺"
+                if (english) "Hello! What would you like to work on?"
+                else if (indonesian) "Hai! Mau kita kerjakan apa?"
+                else "Hai! Apa yang mahu kita buat?"
+            }
+            normalized.contains("nama") || normalized.contains("who are") -> {
+                avatarExpression = "✦"
+                if (english) "I'm VEXORA AI, your launcher companion."
+                else "Aku VEXORA AI — teman digital dalam launcher VEXORA."
+            }
+            normalized.contains("terima kasih") || normalized.contains("thanks") -> {
+                avatarExpression = "♡"
+                if (english) "You're welcome! I'm ready to help."
+                else "Sama-sama! Aku sedia membantu."
+            }
+            else -> {
+                avatarExpression = "…"
+                if (english) "I received: “$input”. This prototype still uses local sample replies; online AI is not connected."
+                else if (indonesian) "Pesanmu kuterima: “$input”. AI online belum tersambung."
+                else "Mesej kamu diterima: “$input”. AI dalam talian belum disambungkan."
+            }
         }
     }
 
@@ -184,7 +207,7 @@ fun VexoraAiPrototypeScreen(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✦", color = Color.White, fontSize = 42.sp)
+                        Text(avatarExpression, color = Color.White, fontSize = 42.sp)
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("VEXORA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -270,7 +293,7 @@ fun VexoraAiPrototypeScreen(
             }
 
             Text(
-                "DEMO BUILD · Local sample replies · Hybrid AI connection not enabled yet",
+                "VEXORA AI FOUNDATION · Local prototype replies · Online AI and Spine runtime not connected",
                 modifier = Modifier.padding(top = 8.dp),
                 color = Color(0xFF81768F),
                 fontSize = 9.sp
