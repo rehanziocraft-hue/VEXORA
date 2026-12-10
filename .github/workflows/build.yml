@@ -77,14 +77,17 @@ jobs:
 
       - name: Setup Android NDK
         run: |
-          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
-          if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
-            sdkmanager --install "ndk;27.0.12077973"
-            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          set -euo pipefail
+          ndk_version="25.2.9519653"
+          ndk="$ANDROID_HOME/ndk/$ndk_version"
+          if [ ! -f "$ndk/source.properties" ]; then
+            yes | sdkmanager --licenses
+            sdkmanager --install "ndk;$ndk_version"
           fi
-          echo "Using NDK at $ndk"
           test -f "$ndk/source.properties"
+          echo "Using pinned NDK at $ndk"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
 
       - name: Diagnose Android Manifest
         run: |
