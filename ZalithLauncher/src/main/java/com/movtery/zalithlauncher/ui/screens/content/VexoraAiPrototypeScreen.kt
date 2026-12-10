@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +47,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -234,16 +237,14 @@ private fun CharacterSidePanel(
     compact: Boolean = false
 ) {
     val colors = vexoraAiColors()
-    val transition = rememberInfiniteTransition(label = "vexora-character-motion")
-    val floatScale by transition.animateFloat(
-        initialValue = 0.97f,
-        targetValue = 1.035f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1700),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "character-idle"
-    )
+    val context = LocalContext.current
+    val characterImageId = remember(context) {
+        context.resources.getIdentifier(
+            "vexora_character",
+            "drawable",
+            context.packageName
+        )
+    }
 
     Card(
         modifier = modifier,
@@ -252,26 +253,26 @@ private fun CharacterSidePanel(
     ) {
         if (compact) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
+                modifier = Modifier.fillMaxSize().padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CharacterOrb(Modifier.size(76.dp).scale(floatScale))
+                CharacterArtwork(
+                    imageId = characterImageId,
+                    modifier = Modifier.size(width = 92.dp, height = 100.dp)
+                )
                 CharacterDetails(ttsReady = ttsReady, compact = true)
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier = Modifier.fillMaxSize().padding(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                CharacterOrb(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .scale(floatScale)
+                CharacterArtwork(
+                    imageId = characterImageId,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
                 )
-                Spacer(Modifier.height(12.dp))
                 CharacterDetails(ttsReady = ttsReady)
             }
         }
@@ -279,34 +280,35 @@ private fun CharacterSidePanel(
 }
 
 @Composable
-private fun CharacterOrb(modifier: Modifier = Modifier) {
+private fun CharacterArtwork(
+    imageId: Int,
+    modifier: Modifier = Modifier
+) {
     val colors = vexoraAiColors()
     Box(
         modifier = modifier
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        colors.purple.copy(alpha = 0.42f),
-                        colors.purpleLight.copy(alpha = 0.22f),
-                        colors.panel
-                    )
-                ),
-                RoundedCornerShape(28.dp)
-            ),
+            .background(colors.background, RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(104.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(colors.purple, colors.purpleLight, colors.background)
-                    ),
-                    CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("✧", color = colors.text, fontSize = 54.sp)
+        if (imageId != 0) {
+            Image(
+                painter = painterResource(id = imageId),
+                contentDescription = "VEXORA AI character",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("VEXORA AI", color = colors.text, fontWeight = FontWeight.Bold)
+                Text(
+                    "Character artwork asset pending",
+                    color = colors.muted,
+                    fontSize = 10.sp
+                )
+            }
         }
     }
 }
@@ -340,7 +342,7 @@ private fun CharacterDetails(
             fontSize = 11.sp
         )
         Text(
-            "Character art + Spine rig: next stage",
+            "2D character · animation stage next",
             color = colors.muted.copy(alpha = 0.8f),
             fontSize = 9.sp
         )
