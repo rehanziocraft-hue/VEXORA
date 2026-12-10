@@ -236,6 +236,16 @@ fun VexoraAiPrototypeScreen(
                     ) {
                         CharacterSidePanel(
                             modifier = Modifier.weight(0.38f).fillMaxSize(),
+                            ttsReady = ttsReady
+                        )
+                        ConversationPanel(
+                            modifier = Modifier.weight(0.62f).fillMaxSize(),
+                            messages = messages,
+                            draft = draft,
+                            onDraftChange = { draft = it },
+                            speakReplies = speakReplies,
+                            onToggleVoice = { speakReplies = !speakReplies },
+                            onSend = { sendMessage() },
                             ttsReady = ttsReady,
                             showAiSettings = showAiSettings,
                             onToggleAiSettings = { showAiSettings = !showAiSettings },
@@ -247,16 +257,6 @@ fun VexoraAiPrototypeScreen(
                             onProviderKeyChange = { providerKey = it },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
-                        )
-                        ConversationPanel(
-                            modifier = Modifier.weight(0.62f).fillMaxSize(),
-                            messages = messages,
-                            draft = draft,
-                            onDraftChange = { draft = it },
-                            speakReplies = speakReplies,
-                            onToggleVoice = { speakReplies = !speakReplies },
-                            onSend = { sendMessage() },
-                            ttsReady = ttsReady
                         )
                     }
                 } else {
@@ -277,7 +277,17 @@ fun VexoraAiPrototypeScreen(
                             speakReplies = speakReplies,
                             onToggleVoice = { speakReplies = !speakReplies },
                             onSend = { sendMessage() },
-                            ttsReady = ttsReady
+                            ttsReady = ttsReady,
+                            showAiSettings = showAiSettings,
+                            onToggleAiSettings = { showAiSettings = !showAiSettings },
+                            providerUrl = providerUrl,
+                            onProviderUrlChange = { providerUrl = it },
+                            providerModel = providerModel,
+                            onProviderModelChange = { providerModel = it },
+                            providerKey = providerKey,
+                            onProviderKeyChange = { providerKey = it },
+                            aiStatus = aiStatus,
+                            aiBusy = aiBusy
                         )
                     }
                 }
