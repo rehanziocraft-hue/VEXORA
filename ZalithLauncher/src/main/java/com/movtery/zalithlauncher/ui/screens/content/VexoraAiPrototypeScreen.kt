@@ -88,8 +88,8 @@ private data class VexoraAiMessage(
 
 /**
  * VEXORA AI side-by-side companion/chat prototype.
- * The response provider remains a local demo; no remote AI or Spine rig is
- * claimed to be connected by this screen.
+ * Routes messages through the hybrid engine: remote model when configured,
+ * then a lightweight on-device contextual fallback.
  */
 @Composable
 fun VexoraAiPrototypeScreen(
@@ -130,38 +130,13 @@ fun VexoraAiPrototypeScreen(
         }
     }
 
-    fun demoReply(input: String): String {
-        val normalized = input.lowercase(Locale.ROOT)
-        return when {
-            normalized.contains("minecraft") || normalized.contains("fps") ->
-                "Aku boleh bantu bincang tetapan Minecraft, mod, dan prestasi VEXORA. Untuk analisis tepat, sambungan AI sebenar masih diperlukan."
-            normalized.contains("hai") || normalized.contains("hello") || normalized.contains("helo") ->
-                "Hai! Apa yang sedang kamu buat hari ini?"
-            normalized.contains("nama") ->
-                "Aku VEXORA AI — pembantu digital dalam launcher VEXORA."
-            else ->
-                "Aku dah terima mesej: ‘$input’. Ini masih mod demo; enjin AI hybrid belum disambungkan."
-        }
-    }
-
     fun sendMessage() {
         val text = draft.trim()
         if (text.isEmpty() || aiBusy) return
         messages.add(VexoraAiMessage(text, false))
         draft = ""
-        val configured = providerKey.isNotBlank()
-        if (!configured) {
-            val answer = demoReply(text)
-            messages.add(VexoraAiMessage(answer, true))
-            aiStatus = "Demo mode · Masukkan konfigurasi provider untuk AI online"
-            if (speakReplies && ttsReady) {
-                tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
-            }
-            return
-        }
-
         aiBusy = true
-        aiStatus = "Menghubungi AI provider…"
+        aiStatus = if (providerKey.isBlank()) "Local AI · Offline fallback aktif" else "Menghubungi AI provider…"
         val history = messages.map {
             VexoraAiEngine.Message(
                 role = if (it.fromAssistant) "assistant" else "user",
@@ -173,16 +148,20 @@ fun VexoraAiPrototypeScreen(
                 baseUrl = providerUrl,
                 model = providerModel,
                 apiKey = providerKey
-            ).reply(history)
+            ).replyHybrid(history)
             aiBusy = false
             val answer = when (result) {
                 is VexoraAiEngine.Result.Success -> {
-                    aiStatus = "Online AI connected · ${providerModel}"
+                    aiStatus = if (result.source == VexoraAiEngine.Source.ONLINE) {
+                        "Online AI connected · $providerModel"
+                    } else {
+                        "Local Fallback active · provider unavailable or not configured"
+                    }
                     result.reply
                 }
                 is VexoraAiEngine.Result.Failure -> {
                     aiStatus = "AI error: ${result.reason}"
-                    "Sambungan AI gagal: ${result.reason}"
+                    "AI error: ${result.reason}"
                 }
             }
             messages.add(VexoraAiMessage(answer, true))
