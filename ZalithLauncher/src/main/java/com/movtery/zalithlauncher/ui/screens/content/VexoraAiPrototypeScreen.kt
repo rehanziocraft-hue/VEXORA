@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -55,23 +57,19 @@ private data class VexoraAiMessage(
 )
 
 /**
- * First visual prototype for VEXORA AI.
- *
- * This screen currently demonstrates the character/chat experience and Android
- * text-to-speech. It intentionally does not pretend to be connected to a remote
- * LLM yet; the response provider is a local demo placeholder.
+ * VEXORA AI side-by-side companion/chat prototype.
+ * The response provider remains a local demo; no remote AI or Spine rig is
+ * claimed to be connected by this screen.
  */
 @Composable
 fun VexoraAiPrototypeScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
     val messages = remember {
         mutableStateListOf(
-            VexoraAiMessage(
-                "Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨",
-                true
-            )
+            VexoraAiMessage("Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨", true)
         )
     }
     var draft by remember { mutableStateOf("") }
@@ -95,28 +93,17 @@ fun VexoraAiPrototypeScreen(
         }
     }
 
-    val pulseTransition = rememberInfiniteTransition(label = "vexora-ai-pulse")
-    val avatarScale by pulseTransition.animateFloat(
-        initialValue = 0.97f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1300),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "avatar-pulse"
-    )
-
     fun demoReply(input: String): String {
         val normalized = input.lowercase(Locale.ROOT)
         return when {
             normalized.contains("minecraft") || normalized.contains("fps") ->
-                "Aku boleh bantu bincang tetapan Minecraft, mod, dan prestasi VEXORA. Untuk analisis tepat, sambungan AI sebenar akan diperlukan."
+                "Aku boleh bantu bincang tetapan Minecraft, mod, dan prestasi VEXORA. Untuk analisis tepat, sambungan AI sebenar masih diperlukan."
             normalized.contains("hai") || normalized.contains("hello") || normalized.contains("helo") ->
                 "Hai! Apa yang sedang kamu buat hari ini?"
             normalized.contains("nama") ->
                 "Aku VEXORA AI — pembantu digital dalam launcher VEXORA."
             else ->
-                "Aku dah terima mesej: ‘$input’. Ini masih mod demo; enjin AI hybrid akan disambungkan pada fasa seterusnya."
+                "Aku dah terima mesej: ‘$input’. Ini masih mod demo; enjin AI hybrid belum disambungkan."
         }
     }
 
@@ -132,91 +119,249 @@ fun VexoraAiPrototypeScreen(
         }
     }
 
-    Scaffold(
-        containerColor = Color(0xFF090711)
-    ) { padding ->
+    Scaffold(containerColor = colors.background) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF171027), Color(0xFF090711), Color(0xFF08070D))
+                        listOf(colors.surface, colors.background, colors.surface.copy(alpha = 0.96f))
                     )
                 )
                 .padding(padding)
                 .imePadding()
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onBack != null) {
-                    TextButton(onClick = onBack) { Text("‹  BACK", color = Color(0xFFC7A8FF)) }
+                    TextButton(onClick = onBack) {
+                        Text("‹  BACK", color = colors.primary)
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                Text("VEXORA AI", color = Color(0xFFEDE5FF), fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text(
+                    "VEXORA AI",
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
                 Spacer(Modifier.weight(1f))
-                Text("0.1", color = Color(0xFF9B83C7), fontSize = 12.sp)
+                Text("0.2", color = colors.primary, fontSize = 12.sp)
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF171126))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(82.dp)
-                            .scale(avatarScale)
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(Color(0xFF9D65FF), Color(0xFF48247B), Color(0xFF21152F))
-                                ),
-                                CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val wideLayout = maxWidth >= 620.dp
+                if (wideLayout) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("✦", color = Color.White, fontSize = 42.sp)
+                        CharacterSidePanel(
+                            modifier = Modifier.weight(0.38f).fillMaxSize(),
+                            ttsReady = ttsReady
+                        )
+                        ConversationPanel(
+                            modifier = Modifier.weight(0.62f).fillMaxSize(),
+                            messages = messages,
+                            draft = draft,
+                            onDraftChange = { draft = it },
+                            speakReplies = speakReplies,
+                            onToggleVoice = { speakReplies = !speakReplies },
+                            onSend = { sendMessage() },
+                            ttsReady = ttsReady
+                        )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("VEXORA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        Text("AI COMPANION", color = Color(0xFFC39AFF), fontSize = 11.sp, letterSpacing = 2.sp)
-                        Spacer(Modifier.height(6.dp))
-                        Text("Prototype • Animated avatar", color = Color(0xFFB8ADC9), fontSize = 12.sp)
-                        Text(
-                            if (ttsReady) "Voice output ready" else "Preparing voice output…",
-                            color = Color(0xFF9DDBB2),
-                            fontSize = 11.sp
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CharacterSidePanel(
+                            modifier = Modifier.fillMaxWidth().height(116.dp),
+                            ttsReady = ttsReady,
+                            compact = true
+                        )
+                        ConversationPanel(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            messages = messages,
+                            draft = draft,
+                            onDraftChange = { draft = it },
+                            speakReplies = speakReplies,
+                            onToggleVoice = { speakReplies = !speakReplies },
+                            onSend = { sendMessage() },
+                            ttsReady = ttsReady
                         )
                     }
                 }
             }
+        }
+    }
+}
 
-            Spacer(Modifier.height(12.dp))
+@Composable
+private fun CharacterSidePanel(
+    modifier: Modifier,
+    ttsReady: Boolean,
+    compact: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    val transition = rememberInfiniteTransition(label = "vexora-character-motion")
+    val floatScale by transition.animateFloat(
+        initialValue = 0.97f,
+        targetValue = 1.035f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1700),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "character-idle"
+    )
 
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant)
+    ) {
+        if (compact) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                CharacterOrb(Modifier.size(76.dp).scale(floatScale))
+                CharacterDetails(ttsReady = ttsReady, compact = true)
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                CharacterOrb(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .scale(floatScale)
+                )
+                Spacer(Modifier.height(12.dp))
+                CharacterDetails(ttsReady = ttsReady)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CharacterOrb(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        colors.primary.copy(alpha = 0.42f),
+                        colors.tertiary.copy(alpha = 0.22f),
+                        colors.surfaceVariant
+                    )
+                ),
+                RoundedCornerShape(28.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(colors.primary, colors.tertiary, colors.surface)
+                    ),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("✧", color = colors.onPrimary, fontSize = 54.sp)
+        }
+    }
+}
+
+@Composable
+private fun CharacterDetails(
+    ttsReady: Boolean,
+    compact: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = if (compact) Alignment.Start else Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            "VEXORA",
+            color = colors.onSurface,
+            fontSize = if (compact) 18.sp else 23.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.5.sp
+        )
+        Text(
+            "AI COMPANION",
+            color = colors.primary,
+            fontSize = 10.sp,
+            letterSpacing = 2.sp
+        )
+        Text(
+            if (ttsReady) "Voice output ready" else "Preparing voice output…",
+            color = colors.onSurfaceVariant,
+            fontSize = 11.sp
+        )
+        Text(
+            "Character art + Spine rig: next stage",
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
+            fontSize = 9.sp
+        )
+    }
+}
+
+@Composable
+private fun ConversationPanel(
+    modifier: Modifier,
+    messages: List<VexoraAiMessage>,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    speakReplies: Boolean,
+    onToggleVoice: () -> Unit,
+    onSend: () -> Unit,
+    ttsReady: Boolean
+) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface.copy(alpha = 0.96f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(12.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("CONVERSATION", color = Color(0xFFE7DDF7), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.5.sp)
+                Text(
+                    "CONVERSATION",
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    letterSpacing = 1.2.sp
+                )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { speakReplies = !speakReplies }) {
-                    Text(if (speakReplies) "🔊 Voice ON" else "🔇 Voice OFF", color = Color(0xFFC7A8FF))
+                TextButton(onClick = onToggleVoice) {
+                    Text(if (speakReplies) "VOICE ON" else "VOICE OFF", color = colors.primary)
                 }
             }
 
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(messages) { message ->
@@ -226,17 +371,21 @@ fun VexoraAiPrototypeScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(
-                                topStart = 18.dp,
-                                topEnd = 18.dp,
-                                bottomEnd = if (message.fromAssistant) 18.dp else 5.dp,
-                                bottomStart = if (message.fromAssistant) 5.dp else 18.dp
+                                topStart = 17.dp,
+                                topEnd = 17.dp,
+                                bottomEnd = if (message.fromAssistant) 17.dp else 5.dp,
+                                bottomStart = if (message.fromAssistant) 5.dp else 17.dp
                             ),
-                            color = if (message.fromAssistant) Color(0xFF211832) else Color(0xFF56358A)
+                            color = if (message.fromAssistant) {
+                                colors.surfaceVariant
+                            } else {
+                                colors.primaryContainer
+                            }
                         ) {
                             Text(
                                 message.text,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                                color = Color(0xFFF4EEFF),
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                color = if (message.fromAssistant) colors.onSurfaceVariant else colors.onPrimaryContainer,
                                 fontSize = 14.sp
                             )
                         }
@@ -244,35 +393,36 @@ fun VexoraAiPrototypeScreen(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 OutlinedTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = onDraftChange,
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Tulis mesej…", color = Color(0xFF8F849F)) },
-                    shape = RoundedCornerShape(18.dp),
+                    placeholder = { Text("Tulis mesej…") },
+                    shape = RoundedCornerShape(16.dp),
                     maxLines = 3
                 )
                 Button(
-                    onClick = { sendMessage() },
+                    onClick = onSend,
                     enabled = draft.isNotBlank(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8050C9))
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
                 ) {
                     Text("SEND")
                 }
             }
 
             Text(
-                "DEMO BUILD · Local sample replies · Hybrid AI connection not enabled yet",
-                modifier = Modifier.padding(top = 8.dp),
-                color = Color(0xFF81768F),
+                if (ttsReady) "LOCAL DEMO · Voice ready · Hybrid AI not connected"
+                else "LOCAL DEMO · Preparing voice · Hybrid AI not connected",
+                modifier = Modifier.padding(top = 6.dp),
+                color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                 fontSize = 9.sp
             )
         }
