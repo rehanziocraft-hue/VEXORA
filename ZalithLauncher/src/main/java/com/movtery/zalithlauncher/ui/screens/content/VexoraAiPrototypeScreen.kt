@@ -135,7 +135,7 @@ fun VexoraAiPrototypeScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(colors.surface, colors.background, colors.panel.copy(alpha = 0.96f))
+                        listOf(colors.panel, colors.background, colors.panel.copy(alpha = 0.96f))
                     )
                 )
                 .padding(padding)
@@ -159,7 +159,7 @@ fun VexoraAiPrototypeScreen(
                     letterSpacing = 2.sp
                 )
                 Spacer(Modifier.weight(1f))
-                Text("0.2", color = colors.primary, fontSize = 12.sp)
+                Text("0.2", color = colors.purple, fontSize = 12.sp)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -274,7 +274,7 @@ private fun CharacterOrb(modifier: Modifier = Modifier) {
                     listOf(
                         colors.purple.copy(alpha = 0.42f),
                         colors.purpleLight.copy(alpha = 0.22f),
-                        colors.surfaceVariant
+                        colors.panel
                     )
                 ),
                 RoundedCornerShape(28.dp)
@@ -309,14 +309,14 @@ private fun CharacterDetails(
     ) {
         Text(
             "VEXORA",
-            color = colors.onSurface,
+            color = colors.text,
             fontSize = if (compact) 18.sp else 23.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp
         )
         Text(
             "AI COMPANION",
-            color = colors.primary,
+            color = colors.purple,
             fontSize = 10.sp,
             letterSpacing = 2.sp
         )
@@ -327,7 +327,7 @@ private fun CharacterDetails(
         )
         Text(
             "Character art + Spine rig: next stage",
-            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
+            color = colors.muted.copy(alpha = 0.8f),
             fontSize = 9.sp
         )
     }
@@ -348,7 +348,7 @@ private fun ConversationPanel(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface.copy(alpha = 0.96f))
+        colors = CardDefaults.cardColors(containerColor = colors.panel.copy(alpha = 0.96f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(12.dp)
@@ -359,14 +359,14 @@ private fun ConversationPanel(
             ) {
                 Text(
                     "CONVERSATION",
-                    color = colors.onSurface,
+                    color = colors.text,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     letterSpacing = 1.2.sp
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onToggleVoice) {
-                    Text(if (speakReplies) "VOICE ON" else "VOICE OFF", color = colors.primary)
+                    Text(if (speakReplies) "VOICE ON" else "VOICE OFF", color = colors.purple)
                 }
             }
 
@@ -387,7 +387,7 @@ private fun ConversationPanel(
                                 bottomStart = if (message.fromAssistant) 5.dp else 17.dp
                             ),
                             color = if (message.fromAssistant) {
-                                colors.surfaceVariant
+                                colors.panel
                             } else {
                                 colors.message
                             }
@@ -395,7 +395,7 @@ private fun ConversationPanel(
                             Text(
                                 message.text,
                                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-                                color = if (message.fromAssistant) colors.onSurfaceVariant else colors.text,
+                                color = if (message.fromAssistant) colors.muted else colors.text,
                                 fontSize = 14.sp
                             )
                         }
@@ -422,7 +422,7 @@ private fun ConversationPanel(
                     onClick = onSend,
                     enabled = draft.isNotBlank(),
                     shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.purple)
                 ) {
                     Text("SEND")
                 }
@@ -432,7 +432,7 @@ private fun ConversationPanel(
                 if (ttsReady) "LOCAL DEMO · Voice ready · Hybrid AI not connected"
                 else "LOCAL DEMO · Preparing voice · Hybrid AI not connected",
                 modifier = Modifier.padding(top = 6.dp),
-                color = colors.onSurfaceVariant.copy(alpha = 0.75f),
+                color = colors.muted.copy(alpha = 0.75f),
                 fontSize = 9.sp
             )
         }
