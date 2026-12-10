@@ -31,12 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val VexoraBlack = Color(0xFF090711)
-private val VexoraPanel = Color(0xFF171322)
-private val VexoraPurple = Color(0xFF9B4DFF)
-private val VexoraText = Color(0xFFF4EEFF)
-private val VexoraMuted = Color(0xFFAAA0BA)
-
 @Composable
 fun VexoraDashboard(
     onPlay: () -> Unit = {},
@@ -48,6 +42,7 @@ fun VexoraDashboard(
     onAi: () -> Unit = {}
 ) {
     val context = LocalContext.current.applicationContext
+    val colors = MaterialTheme.colorScheme
     var usedRamMb by remember { mutableStateOf<Long?>(null) }
     var totalRamMb by remember { mutableStateOf<Long?>(null) }
 
@@ -70,7 +65,7 @@ fun VexoraDashboard(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(VexoraBlack)
+            .background(colors.background)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
@@ -78,42 +73,42 @@ fun VexoraDashboard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = VexoraPanel)
+            colors = CardDefaults.cardColors(containerColor = colors.surface)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("GAME STATS", color = VexoraPurple, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("GAME STATS", color = colors.primary, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("DEVICE RAM USED", color = VexoraMuted, style = MaterialTheme.typography.labelSmall)
-                        Text(usedRamMb?.let { "$it MB" } ?: "—", color = VexoraText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("DEVICE RAM USED", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Text(usedRamMb?.let { "$it MB" } ?: "—", color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("TOTAL DEVICE RAM", color = VexoraMuted, style = MaterialTheme.typography.labelSmall)
-                        Text(totalRamMb?.let { "$it MB" } ?: "—", color = VexoraText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("TOTAL DEVICE RAM", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Text(totalRamMb?.let { "$it MB" } ?: "—", color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text("Live Minecraft FPS is shown by the in-game FPS overlay.", color = VexoraMuted, style = MaterialTheme.typography.bodySmall)
+                Text("Live Minecraft FPS is shown by the in-game FPS overlay.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = VexoraPanel)
+            colors = CardDefaults.cardColors(containerColor = colors.surface)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("VEXORA AI", color = VexoraPurple, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("LABEL • AI COMPANION", color = VexoraText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("Chat and voice companion", color = VexoraMuted, fontSize = 12.sp)
-                Button(onClick = onAi, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VexoraPurple)) {
+                Text("VEXORA AI", color = colors.primary, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("LABEL • AI COMPANION", color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Chat and voice companion", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                Button(onClick = onAi, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = colors.primary)) {
                     Text("OPEN VEXORA AI", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
