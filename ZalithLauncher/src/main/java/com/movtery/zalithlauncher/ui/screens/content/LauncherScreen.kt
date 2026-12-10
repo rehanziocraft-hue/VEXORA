@@ -303,20 +303,6 @@ fun LauncherScreen(
                 }
             }
 
-            // VEXORA MUSIC shortcut
-            Text(
-                text = "♫ VEXORA MUSIC",
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(12.dp)
-                    .clickable {
-                        backStackViewModel.mainScreen.navigateTo(
-                            screenKey = NormalNavKey.VexoraMusic
-                        )
-                    },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
         }
     }
 }
