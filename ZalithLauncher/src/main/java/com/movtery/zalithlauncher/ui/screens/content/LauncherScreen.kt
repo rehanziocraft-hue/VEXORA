@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.ui.screens.content
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import android.app.ActivityManager
+import android.os.Process
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -564,9 +566,12 @@ private fun LauncherStatsAiPanel(
 ) {
     val context = LocalContext.current
     var memoryText by remember { mutableStateOf("-- / --") }
+    var cpuText by remember { mutableStateOf("--") }
 
     LaunchedEffect(context) {
         val manager = context.getSystemService(ActivityManager::class.java)
+        var previousCpuMs = Process.getElapsedCpuTime()
+        var previousWallMs = SystemClock.elapsedRealtime()
         while (true) {
             val info = ActivityManager.MemoryInfo()
             manager?.getMemoryInfo(info)
@@ -575,6 +580,16 @@ private fun LauncherStatsAiPanel(
                 val totalMb = info.totalMem / (1024L * 1024L)
                 memoryText = "${usedMb} / ${totalMb} MB"
             }
+
+            val currentCpuMs = Process.getElapsedCpuTime()
+            val currentWallMs = SystemClock.elapsedRealtime()
+            val wallDelta = (currentWallMs - previousWallMs).coerceAtLeast(1L)
+            val cpuDelta = (currentCpuMs - previousCpuMs).coerceAtLeast(0L)
+            val cpuPercent = ((cpuDelta.toDouble() / wallDelta.toDouble()) * 100.0)
+                .coerceIn(0.0, 100.0)
+            cpuText = "${cpuPercent.toInt()}%"
+            previousCpuMs = currentCpuMs
+            previousWallMs = currentWallMs
             delay(2000L)
         }
     }
@@ -597,10 +612,10 @@ private fun LauncherStatsAiPanel(
                 Text("Device RAM", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(memoryText, style = MaterialTheme.typography.bodyMedium)
-                Text("FPS  —   •   CPU  —   •   GPU  —",
+                Text("Launcher CPU  $cpuText",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("FPS tersedia saat Minecraft berjalan",
+                Text("FPS & GPU: telemetry Minecraft belum disambungkan",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
