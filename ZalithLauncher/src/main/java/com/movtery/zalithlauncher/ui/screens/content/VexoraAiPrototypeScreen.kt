@@ -39,6 +39,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,6 +106,13 @@ fun VexoraAiPrototypeScreen(
     var speakReplies by remember { mutableStateOf(true) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var providerUrl by remember { mutableStateOf("https://api.openai.com") }
+    var providerModel by remember { mutableStateOf("gpt-4o-mini") }
+    var providerKey by remember { mutableStateOf("") }
+    var showAiSettings by remember { mutableStateOf(false) }
+    var aiBusy by remember { mutableStateOf(false) }
+    var aiStatus by remember { mutableStateOf("AI provider belum dikonfigurasi · Demo mode") }
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { status ->
@@ -136,13 +146,49 @@ fun VexoraAiPrototypeScreen(
 
     fun sendMessage() {
         val text = draft.trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() || aiBusy) return
         messages.add(VexoraAiMessage(text, false))
         draft = ""
-        val answer = demoReply(text)
-        messages.add(VexoraAiMessage(answer, true))
-        if (speakReplies && ttsReady) {
-            tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
+        val configured = providerKey.isNotBlank()
+        if (!configured) {
+            val answer = demoReply(text)
+            messages.add(VexoraAiMessage(answer, true))
+            aiStatus = "Demo mode · Masukkan konfigurasi provider untuk AI online"
+            if (speakReplies && ttsReady) {
+                tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
+            }
+            return
+        }
+
+        aiBusy = true
+        aiStatus = "Menghubungi AI provider…"
+        val history = messages.map {
+            VexoraAiEngine.Message(
+                role = if (it.fromAssistant) "assistant" else "user",
+                content = it.text
+            )
+        }
+        scope.launch {
+            val result = VexoraAiEngine(
+                baseUrl = providerUrl,
+                model = providerModel,
+                apiKey = providerKey
+            ).reply(history)
+            aiBusy = false
+            val answer = when (result) {
+                is VexoraAiEngine.Result.Success -> {
+                    aiStatus = "Online AI connected · ${providerModel}"
+                    result.reply
+                }
+                is VexoraAiEngine.Result.Failure -> {
+                    aiStatus = "AI error: ${result.reason}"
+                    "Sambungan AI gagal: ${result.reason}"
+                }
+            }
+            messages.add(VexoraAiMessage(answer, true))
+            if (speakReplies && ttsReady) {
+                tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
+            }
         }
     }
 
@@ -190,7 +236,17 @@ fun VexoraAiPrototypeScreen(
                     ) {
                         CharacterSidePanel(
                             modifier = Modifier.weight(0.38f).fillMaxSize(),
-                            ttsReady = ttsReady
+                            ttsReady = ttsReady,
+                            showAiSettings = showAiSettings,
+                            onToggleAiSettings = { showAiSettings = !showAiSettings },
+                            providerUrl = providerUrl,
+                            onProviderUrlChange = { providerUrl = it },
+                            providerModel = providerModel,
+                            onProviderModelChange = { providerModel = it },
+                            providerKey = providerKey,
+                            onProviderKeyChange = { providerKey = it },
+                            aiStatus = aiStatus,
+                            aiBusy = aiBusy
                         )
                         ConversationPanel(
                             modifier = Modifier.weight(0.62f).fillMaxSize(),
@@ -358,7 +414,17 @@ private fun ConversationPanel(
     speakReplies: Boolean,
     onToggleVoice: () -> Unit,
     onSend: () -> Unit,
-    ttsReady: Boolean
+    ttsReady: Boolean,
+    showAiSettings: Boolean,
+    onToggleAiSettings: () -> Unit,
+    providerUrl: String,
+    onProviderUrlChange: (String) -> Unit,
+    providerModel: String,
+    onProviderModelChange: (String) -> Unit,
+    providerKey: String,
+    onProviderKeyChange: (String) -> Unit,
+    aiStatus: String,
+    aiBusy: Boolean
 ) {
     val colors = vexoraAiColors()
     Card(
@@ -383,6 +449,43 @@ private fun ConversationPanel(
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onToggleVoice) {
                     Text(if (speakReplies) "VOICE ON" else "VOICE OFF", color = colors.purple)
+                }
+                TextButton(onClick = onToggleAiSettings) {
+                    Text("AI SETUP", color = colors.purple)
+                }
+            }
+
+            if (showAiSettings) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = providerUrl,
+                        onValueChange = onProviderUrlChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Provider base URL") },
+                        placeholder = { Text("https://api.openai.com") }
+                    )
+                    OutlinedTextField(
+                        value = providerModel,
+                        onValueChange = onProviderModelChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Model") },
+                        placeholder = { Text("gpt-4o-mini") }
+                    )
+                    OutlinedTextField(
+                        value = providerKey,
+                        onValueChange = onProviderKeyChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        label = { Text("API key (memory only)") }
+                    )
+                    Text(
+                        "Key hanya disimpan dalam memori sesi dan tidak dimasukkan ke APK atau disimpan ke fail. Untuk penggunaan sebenar, proxy milik sendiri lebih selamat.",
+                        color = colors.muted,
+                        fontSize = 10.sp
+                    )
                 }
             }
 
@@ -436,7 +539,7 @@ private fun ConversationPanel(
                 )
                 Button(
                     onClick = onSend,
-                    enabled = draft.isNotBlank(),
+                    enabled = draft.isNotBlank() && !aiBusy,
                     shape = RoundedCornerShape(15.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.purple)
                 ) {
@@ -445,8 +548,8 @@ private fun ConversationPanel(
             }
 
             Text(
-                if (ttsReady) "LOCAL DEMO · Voice ready · Hybrid AI not connected"
-                else "LOCAL DEMO · Preparing voice · Hybrid AI not connected",
+                if (aiBusy) "AI THINKING… · Voice ${if (ttsReady) "ready" else "preparing"}"
+                else "$aiStatus · Voice ${if (ttsReady) "ready" else "preparing"}",
                 modifier = Modifier.padding(top = 6.dp),
                 color = colors.muted.copy(alpha = 0.75f),
                 fontSize = 9.sp
