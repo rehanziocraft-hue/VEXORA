@@ -75,16 +75,20 @@ jobs:
           chmod +x "$HOME/.cargo/bin"/cargo-ndk*
           cargo ndk --version
 
+      - name: Setup Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "ndk;25.2.9519653"
+
       - name: Setup Android NDK
         run: |
           set -euo pipefail
           ndk_version="25.2.9519653"
           ndk="$ANDROID_HOME/ndk/$ndk_version"
           if [ ! -f "$ndk/source.properties" ]; then
-            yes | sdkmanager --licenses
-            sdkmanager --install "ndk;$ndk_version"
+            echo "Pinned NDK was not installed by setup-android"
+            exit 1
           fi
-          test -f "$ndk/source.properties"
           echo "Using pinned NDK at $ndk"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
