@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
@@ -18,9 +18,11 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import android.app.ActivityManager
+import android.speech.tts.TextToSpeech
 import android.os.Process
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +48,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -56,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -121,6 +130,7 @@ import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val ContentWeight = 7f
@@ -562,11 +572,44 @@ private fun PetModelContent(
 @Composable
 private fun LauncherStatsAiPanel(
     modifier: Modifier = Modifier,
+    isVisible: Boolean,
     onOpenAi: () -> Unit
 ) {
     val context = LocalContext.current
     var memoryText by remember { mutableStateOf("-- / --") }
     var cpuText by remember { mutableStateOf("--") }
+    val mascotTransition = rememberInfiniteTransition(label = "vexora-menu-mascot")
+    val mascotBob by mascotTransition.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(tween(1700), repeatMode = RepeatMode.Reverse),
+        label = "mascot-idle"
+    )
+    val greetingTts = remember(context) { mutableStateOf<TextToSpeech?>(null) }
+
+    DisposableEffect(context, isVisible) {
+        if (isVisible) {
+            val engine = TextToSpeech(context) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    greetingTts.value?.language = Locale("ms", "MY")
+                    greetingTts.value?.setPitch(1.12f)
+                    greetingTts.value?.setSpeechRate(0.93f)
+                    greetingTts.value?.speak(
+                        "Hai! Selamat datang kembali. Jom kita sambung pengembaraan Minecraft bersama VEXORA!",
+                        TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "vexora-welcome"
+                    )
+                }
+            }
+            greetingTts.value = engine
+        }
+        onDispose {
+            greetingTts.value?.stop()
+            greetingTts.value?.shutdown()
+            greetingTts.value = null
+        }
+    }
 
     LaunchedEffect(context) {
         val manager = context.getSystemService(ActivityManager::class.java)
@@ -630,12 +673,18 @@ private fun LauncherStatsAiPanel(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text("✦", style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary)
+                Image(
+                    painter = painterResource(R.drawable.vexora_ai_mascot),
+                    contentDescription = "VEXORA AI animated welcome mascot",
+                    modifier = Modifier.size(76.dp).graphicsLayer { translationY = mascotBob }
+                )
                 Text("VEXORA AI", style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface)
-                Text("Tap untuk berbual", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (isVisible) "Hai! Selamat datang kembali 💜" else "Tap untuk berbual",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -644,6 +693,7 @@ private fun LauncherStatsAiPanel(
 @Composable
 private fun ActionMenuContent(
     modifier: Modifier = Modifier,
+    isVisible: Boolean,
     dockedSide: ActionMenuSide,
     onLaunchGame: (Version?) -> Unit,
     onOpenAi: () -> Unit,
@@ -663,6 +713,7 @@ private fun ActionMenuContent(
         val (versionLayout, petModel) = createRefs()
 
         LauncherStatsAiPanel(
+            isVisible = isVisible,
             modifier = Modifier
                 .fillMaxWidth()
                 .constrainAs(petModel) {
@@ -808,6 +859,7 @@ private fun ActionMenu(
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
     ActionMenuContent(
+        isVisible = isVisible,
         modifier = modifier
             .graphicsLayer {
                 val scale = pickUpScale()
