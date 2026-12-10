@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,9 +45,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.movtery.zalithlauncher.R
 import java.util.Locale
 
 private data class VexoraAiMessage(
@@ -244,7 +247,11 @@ fun VexoraAiPrototypeScreen(
                                 .background(Brush.radialGradient(listOf(Color(0xFF9D65FF), Color(0xFF48247B), Color(0xFF21152F))), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(mood.face, color = Color.White, fontSize = 34.sp)
+                            Image(
+                                painter = painterResource(R.drawable.vexora_ai_mascot),
+                                contentDescription = "VEXORA AI anime mascot",
+                                modifier = Modifier.fillMaxSize().padding(2.dp)
+                            )
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text("VEXORA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
