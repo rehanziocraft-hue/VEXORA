@@ -51,6 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
+private object VexoraAiColors {
+    val background = Color(0xFF090711)
+    val panel = Color(0xFF171322)
+    val purple = Color(0xFF9B4DFF)
+    val purpleLight = Color(0xFFC084FC)
+    val text = Color(0xFFF4EEFF)
+    val muted = Color(0xFFAAA0BA)
+    val message = Color(0xFF2A1D3D)
+}
+
 private data class VexoraAiMessage(
     val text: String,
     val fromAssistant: Boolean
@@ -66,7 +76,7 @@ fun VexoraAiPrototypeScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
+    val colors = VexoraAiColors
     val messages = remember {
         mutableStateListOf(
             VexoraAiMessage("Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨", true)
@@ -125,7 +135,7 @@ fun VexoraAiPrototypeScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(colors.surface, colors.background, colors.surface.copy(alpha = 0.96f))
+                        listOf(colors.surface, colors.background, colors.panel.copy(alpha = 0.96f))
                     )
                 )
                 .padding(padding)
@@ -138,13 +148,13 @@ fun VexoraAiPrototypeScreen(
             ) {
                 if (onBack != null) {
                     TextButton(onClick = onBack) {
-                        Text("‹  BACK", color = colors.primary)
+                        Text("‹  BACK", color = colors.purple)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
                     "VEXORA AI",
-                    color = colors.onSurface,
+                    color = colors.text,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
                 )
@@ -224,7 +234,7 @@ private fun CharacterSidePanel(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = colors.panel)
     ) {
         if (compact) {
             Row(
@@ -262,8 +272,8 @@ private fun CharacterOrb(modifier: Modifier = Modifier) {
             .background(
                 Brush.radialGradient(
                     listOf(
-                        colors.primary.copy(alpha = 0.42f),
-                        colors.tertiary.copy(alpha = 0.22f),
+                        colors.purple.copy(alpha = 0.42f),
+                        colors.purpleLight.copy(alpha = 0.22f),
                         colors.surfaceVariant
                     )
                 ),
@@ -276,13 +286,13 @@ private fun CharacterOrb(modifier: Modifier = Modifier) {
                 .size(104.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(colors.primary, colors.tertiary, colors.surface)
+                        listOf(colors.purple, colors.purpleLight, colors.background)
                     ),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text("✧", color = colors.onPrimary, fontSize = 54.sp)
+            Text("✧", color = colors.text, fontSize = 54.sp)
         }
     }
 }
@@ -312,7 +322,7 @@ private fun CharacterDetails(
         )
         Text(
             if (ttsReady) "Voice output ready" else "Preparing voice output…",
-            color = colors.onSurfaceVariant,
+            color = colors.muted,
             fontSize = 11.sp
         )
         Text(
@@ -379,13 +389,13 @@ private fun ConversationPanel(
                             color = if (message.fromAssistant) {
                                 colors.surfaceVariant
                             } else {
-                                colors.primaryContainer
+                                colors.message
                             }
                         ) {
                             Text(
                                 message.text,
                                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-                                color = if (message.fromAssistant) colors.onSurfaceVariant else colors.onPrimaryContainer,
+                                color = if (message.fromAssistant) colors.onSurfaceVariant else colors.text,
                                 fontSize = 14.sp
                             )
                         }
