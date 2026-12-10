@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import android.app.ActivityManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +44,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
@@ -117,6 +120,7 @@ import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 private const val ContentWeight = 7f
 private const val ActionMenuWeight = 3f
@@ -253,7 +257,10 @@ fun LauncherScreen(
                         pickUpScale = { dragState.scale },
                         toAccountManageScreen = toAccountManageScreen,
                         toVersionManageScreen = toVersionManageScreen,
-                        toVersionSettingsScreen = toVersionSettingsScreen
+                        toVersionSettingsScreen = toVersionSettingsScreen,
+                        onOpenAi = {
+                            backStackViewModel.mainScreen.navigateTo(NormalNavKey.VexoraAI)
+                        }
                     )
                 }
             }
@@ -552,10 +559,80 @@ private fun PetModelContent(
 }
 
 @Composable
+private fun LauncherStatsAiPanel(
+    modifier: Modifier = Modifier,
+    onOpenAi: () -> Unit
+) {
+    val context = LocalContext.current
+    var memoryText by remember { mutableStateOf("-- / --") }
+
+    LaunchedEffect(context) {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        while (true) {
+            val info = ActivityManager.MemoryInfo()
+            manager?.getMemoryInfo(info)
+            if (manager != null && info.totalMem > 0L) {
+                val usedMb = (info.totalMem - info.availMem) / (1024L * 1024L)
+                val totalMb = info.totalMem / (1024L * 1024L)
+                memoryText = "${usedMb} / ${totalMb} MB"
+            }
+            delay(2000L)
+        }
+    }
+
+    Column(
+        modifier = modifier.padding(horizontal = 5.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        BackgroundCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text("GAME STATS", style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary)
+                Text("Device RAM", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(memoryText, style = MaterialTheme.typography.bodyMedium)
+                Text("FPS  —   •   CPU  —   •   GPU  —",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("FPS tersedia saat Minecraft berjalan",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        BackgroundCard(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenAi),
+            shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text("✦", style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary)
+                Text("VEXORA AI", style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface)
+                Text("Tap untuk berbual", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
 private fun ActionMenuContent(
     modifier: Modifier = Modifier,
     dockedSide: ActionMenuSide,
     onLaunchGame: (Version?) -> Unit,
+    onOpenAi: () -> Unit,
     toAccountManageScreen: () -> Unit,
     toVersionManageScreen: () -> Unit,
     toVersionSettingsScreen: () -> Unit,
@@ -571,7 +648,7 @@ private fun ActionMenuContent(
     ) {
         val (versionLayout, petModel) = createRefs()
 
-        PetModelContent(
+        LauncherStatsAiPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .constrainAs(petModel) {
@@ -581,7 +658,7 @@ private fun ActionMenuContent(
                     bottom.linkTo(anchor = versionLayout.top)
                     height = Dimension.fillToConstraints
                 },
-            dockedSide = dockedSide,
+            onOpenAi = onOpenAi
         )
 
         Column(
@@ -711,7 +788,8 @@ private fun ActionMenu(
     modifier: Modifier = Modifier,
     toAccountManageScreen: () -> Unit = {},
     toVersionManageScreen: () -> Unit = {},
-    toVersionSettingsScreen: () -> Unit = {}
+    toVersionSettingsScreen: () -> Unit = {},
+    onOpenAi: () -> Unit = {}
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
@@ -728,5 +806,6 @@ private fun ActionMenu(
         toAccountManageScreen = toAccountManageScreen,
         toVersionManageScreen = toVersionManageScreen,
         toVersionSettingsScreen = toVersionSettingsScreen,
+        onOpenAi = onOpenAi
     )
 }
