@@ -1,11 +1,13 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
 import android.speech.tts.TextToSpeech
+import com.movtery.zalithlauncher.R
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +83,7 @@ fun VexoraAiPrototypeScreen(
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     var avatarExpression by remember { mutableStateOf("✦") }
+    var avatarImageRes by remember { mutableStateOf(R.drawable.vexora_label_idle) }
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { status ->
@@ -114,28 +119,33 @@ fun VexoraAiPrototypeScreen(
         return when {
             normalized.contains("minecraft") || normalized.contains("fps") -> {
                 avatarExpression = "🎮"
+                avatarImageRes = R.drawable.vexora_label_action_3
                 if (english) "I can help with Minecraft settings, mods, and VEXORA performance."
                 else if (indonesian) "Aku bisa bantu bahas pengaturan Minecraft, mod, dan performa VEXORA."
                 else "Aku boleh bantu bincang tetapan Minecraft, mod, dan prestasi VEXORA."
             }
             normalized.contains("hai") || normalized.contains("hello") || normalized.contains("helo") -> {
                 avatarExpression = "☺"
+                avatarImageRes = R.drawable.vexora_label_action_1
                 if (english) "Hello! What would you like to work on?"
                 else if (indonesian) "Hai! Mau kita kerjakan apa?"
                 else "Hai! Apa yang mahu kita buat?"
             }
             normalized.contains("nama") || normalized.contains("who are") -> {
                 avatarExpression = "✦"
+                avatarImageRes = R.drawable.vexora_label_action_4
                 if (english) "I'm VEXORA AI, your launcher companion."
                 else "Aku VEXORA AI — teman digital dalam launcher VEXORA."
             }
             normalized.contains("terima kasih") || normalized.contains("thanks") -> {
                 avatarExpression = "♡"
+                avatarImageRes = R.drawable.vexora_label_action_2
                 if (english) "You're welcome! I'm ready to help."
                 else "Sama-sama! Aku sedia membantu."
             }
             else -> {
                 avatarExpression = "…"
+                avatarImageRes = R.drawable.vexora_label_action_4
                 if (english) "I received: “$input”. This prototype still uses local sample replies; online AI is not connected."
                 else if (indonesian) "Pesanmu kuterima: “$input”. AI online belum tersambung."
                 else "Mesej kamu diterima: “$input”. AI dalam talian belum disambungkan."
@@ -212,24 +222,18 @@ fun VexoraAiPrototypeScreen(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text("LABEL", color = Color(0xFFE8D8FF), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                            Spacer(Modifier.height(8.dp))
-                            Text("2D PREMIUM", color = Color(0xFFB98CFF), fontSize = 9.sp, letterSpacing = 1.5.sp)
-                            Spacer(Modifier.height(12.dp))
-                            Text(avatarExpression, color = Color.White, fontSize = 28.sp)
-                            Spacer(Modifier.height(8.dp))
-                            Text("MODEL ASSET REQUIRED", color = Color(0xFF8F849F), fontSize = 7.sp, letterSpacing = 0.5.sp)
-                        }
+                        Image(
+                            painter = painterResource(id = avatarImageRes),
+                            contentDescription = "Label character expression",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("LABEL", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         Text("VEXORA AI MASCOT", color = Color(0xFFC39AFF), fontSize = 11.sp, letterSpacing = 2.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text("2D Premium character slot • Label asset pending", color = Color(0xFFB8ADC9), fontSize = 10.sp)
+                        Text("2D character images • expression switching enabled", color = Color(0xFFB8ADC9), fontSize = 10.sp)
                         Text(
                             if (ttsReady) "Voice output ready" else "Preparing voice output…",
                             color = Color(0xFF9DDBB2),
@@ -309,7 +313,7 @@ fun VexoraAiPrototypeScreen(
             }
 
             Text(
-                "LABEL 2D FOUNDATION · Model asset and Spine runtime not connected · Local demo replies",
+                "LABEL 2D IMAGE MODE · Static expression images · Spine runtime pending · Local demo replies",
                 modifier = Modifier.padding(top = 8.dp),
                 color = Color(0xFF81768F),
                 fontSize = 9.sp
