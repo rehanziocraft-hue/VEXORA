@@ -219,7 +219,7 @@ private fun CharacterSidePanel(
     ttsReady: Boolean,
     compact: Boolean = false
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = VexoraAiColors
     val transition = rememberInfiniteTransition(label = "vexora-character-motion")
     val floatScale by transition.animateFloat(
         initialValue = 0.97f,
@@ -266,7 +266,7 @@ private fun CharacterSidePanel(
 
 @Composable
 private fun CharacterOrb(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
+    val colors = VexoraAiColors
     Box(
         modifier = modifier
             .background(
@@ -302,7 +302,7 @@ private fun CharacterDetails(
     ttsReady: Boolean,
     compact: Boolean = false
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = VexoraAiColors
     Column(
         horizontalAlignment = if (compact) Alignment.Start else Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -344,7 +344,7 @@ private fun ConversationPanel(
     onSend: () -> Unit,
     ttsReady: Boolean
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = VexoraAiColors
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
