@@ -197,23 +197,39 @@ fun VexoraAiPrototypeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(82.dp)
+                            .size(width = 124.dp, height = 168.dp)
                             .scale(avatarScale)
                             .background(
-                                Brush.radialGradient(
-                                    listOf(Color(0xFF9D65FF), Color(0xFF48247B), Color(0xFF21152F))
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFF43266B), Color(0xFF21152F), Color(0xFF100D18))
                                 ),
-                                CircleShape
+                                RoundedCornerShape(18.dp)
+                            )
+                            .padding(2.dp)
+                            .background(
+                                Color(0xFF100D18),
+                                RoundedCornerShape(16.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(avatarExpression, color = Color.White, fontSize = 42.sp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text("LABEL", color = Color(0xFFE8D8FF), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Text("2D PREMIUM", color = Color(0xFFB98CFF), fontSize = 9.sp, letterSpacing = 1.5.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text(avatarExpression, color = Color.White, fontSize = 28.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Text("MODEL ASSET REQUIRED", color = Color(0xFF8F849F), fontSize = 7.sp, letterSpacing = 0.5.sp)
+                        }
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("VEXORA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        Text("AI COMPANION", color = Color(0xFFC39AFF), fontSize = 11.sp, letterSpacing = 2.sp)
+                        Text("LABEL", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("VEXORA AI MASCOT", color = Color(0xFFC39AFF), fontSize = 11.sp, letterSpacing = 2.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text("Prototype • Animated avatar", color = Color(0xFFB8ADC9), fontSize = 12.sp)
+                        Text("2D Premium character slot • Label asset pending", color = Color(0xFFB8ADC9), fontSize = 10.sp)
                         Text(
                             if (ttsReady) "Voice output ready" else "Preparing voice output…",
                             color = Color(0xFF9DDBB2),
@@ -293,7 +309,7 @@ fun VexoraAiPrototypeScreen(
             }
 
             Text(
-                "VEXORA AI FOUNDATION · Local prototype replies · Online AI and Spine runtime not connected",
+                "LABEL 2D FOUNDATION · Model asset and Spine runtime not connected · Local demo replies",
                 modifier = Modifier.padding(top = 8.dp),
                 color = Color(0xFF81768F),
                 fontSize = 9.sp
