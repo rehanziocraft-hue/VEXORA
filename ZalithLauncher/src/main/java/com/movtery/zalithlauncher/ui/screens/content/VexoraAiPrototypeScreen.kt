@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -109,13 +110,25 @@ fun VexoraAiPrototypeScreen(
 
     val pulseTransition = rememberInfiniteTransition(label = "vexora-ai-pulse")
     val avatarScale by pulseTransition.animateFloat(
-        initialValue = 0.97f,
-        targetValue = if (mood == VexoraAiMood.SURPRISED) 1.07f else 1.03f,
+        initialValue = 0.985f,
+        targetValue = if (mood == VexoraAiMood.SURPRISED) 1.07f else 1.025f,
         animationSpec = infiniteRepeatable(
-            animation = tween(if (mood == VexoraAiMood.SLEEPY) 2100 else 1300),
+            animation = tween(if (mood == VexoraAiMood.SLEEPY) 2100 else 1500),
             repeatMode = RepeatMode.Reverse
         ),
         label = "avatar-pulse"
+    )
+    val avatarBob by pulseTransition.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(animation = tween(2200), repeatMode = RepeatMode.Reverse),
+        label = "avatar-idle-bob"
+    )
+    val avatarTilt by pulseTransition.animateFloat(
+        initialValue = -1.5f,
+        targetValue = 1.5f,
+        animationSpec = infiniteRepeatable(animation = tween(2600), repeatMode = RepeatMode.Reverse),
+        label = "avatar-live-tilt"
     )
 
     fun detectLanguage(input: String): VexoraAiLanguage {
@@ -199,6 +212,10 @@ fun VexoraAiPrototypeScreen(
             if (availability >= TextToSpeech.LANG_AVAILABLE) {
                 tts?.language = locale
             }
+            // Expressive, slightly higher and softer system TTS voice.
+            // Actual voice character depends on voices installed on the device.
+            tts?.setPitch(1.13f)
+            tts?.setSpeechRate(0.92f)
             tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
         }
     }
@@ -242,8 +259,13 @@ fun VexoraAiPrototypeScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(76.dp)
-                                .scale(avatarScale)
+                                .size(152.dp)
+                                .graphicsLayer {
+                                    scaleX = avatarScale
+                                    scaleY = avatarScale
+                                    translationY = avatarBob
+                                    rotationZ = avatarTilt
+                                }
                                 .background(Brush.radialGradient(listOf(Color(0xFF9D65FF), Color(0xFF48247B), Color(0xFF21152F))), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
