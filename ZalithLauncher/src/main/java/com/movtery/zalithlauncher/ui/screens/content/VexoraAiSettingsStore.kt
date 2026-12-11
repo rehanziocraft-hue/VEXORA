@@ -63,6 +63,35 @@ internal class VexoraAiSettingsStore(context: Context) {
         preferences.edit().remove("memory_enc").apply()
     }
 
+    /** Persist the visible conversation separately from user-approved long-term memory. */
+    fun saveChatHistory(messages: List<Pair<String, String>>) {
+        val array = org.json.JSONArray()
+        messages.takeLast(200).forEach { (role, content) ->
+            if (role in setOf("user", "assistant") && content.isNotBlank()) {
+                array.put(org.json.JSONObject().put("role", role).put("content", content.take(6000)))
+            }
+        }
+        preferences.edit().putString("chat_history_enc", encrypt(array.toString())).apply()
+    }
+
+    fun loadChatHistory(): List<Pair<String, String>> {
+        val raw = runCatching { decrypt(preferences.getString("chat_history_enc", null)) }.getOrDefault("")
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val role = item.optString("role")
+                val content = item.optString("content")
+                if (role in setOf("user", "assistant") && content.isNotBlank()) role to content else null
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun clearChatHistory() {
+        preferences.edit().remove("chat_history_enc").apply()
+    }
+
     private fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
