@@ -122,9 +122,9 @@ fun VexoraAiPrototypeScreen(
         val engine = TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (status == TextToSpeech.SUCCESS) {
-                engine.setSpeechRate(0.94f)
-                engine.setPitch(1.08f)
-                engine.language = Locale("ms", "MY")
+                tts?.setSpeechRate(0.94f)
+                tts?.setPitch(1.08f)
+                tts?.language = Locale("ms", "MY")
             }
         }
         tts = engine
