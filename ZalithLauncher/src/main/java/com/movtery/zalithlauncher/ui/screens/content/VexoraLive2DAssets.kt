@@ -110,7 +110,7 @@ internal object VexoraLive2DAssets {
      * absolute paths and traversal so a malformed model cannot escape that root.
      */
     private fun assetExists(context: Context, relativePath: String): Boolean {
-        val normalized = relativePath.replace('\\\\', '/')
+        val normalized = relativePath.replace('\\', '/')
         if (normalized.isBlank() ||
             normalized.startsWith("/") ||
             normalized.split('/').any { it == ".." || it.isBlank() }
