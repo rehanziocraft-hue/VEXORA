@@ -101,7 +101,7 @@ fun VexoraDashboard(
     DisposableEffect(appContext) {
         val engine = TextToSpeech(appContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (status == TextToSpeech.SUCCESS) configureDashboardEnglishVoice(engine = ttsEngine ?: return@TextToSpeech)
+            if (status == TextToSpeech.SUCCESS) ttsEngine?.let { configureDashboardEnglishVoice(it) }
         }
         ttsEngine = engine
         onDispose {
