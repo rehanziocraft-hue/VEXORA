@@ -3,6 +3,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,8 +33,12 @@ class VexoraAiEngine(
         val latest = conversation.lastOrNull { it.role == "user" }?.content.orEmpty()
 
         suspend fun offlineResult(remoteError: String? = null): Result.Success {
-            val localModelReply = appContext?.let {
-                VexoraLocalAiRuntime.reply(it, systemPrompt, conversation)
+            // A local model can take a long time to initialize or infer on low-memory
+            // devices. Bound the wait so the chat UI can recover instead of spinning forever.
+            val localModelReply = appContext?.let { context ->
+                withTimeoutOrNull(60_000L) {
+                    VexoraLocalAiRuntime.reply(context, systemPrompt, conversation)
+                }
             }
             if (!localModelReply.isNullOrBlank()) {
                 return Result.Success(localModelReply, Source.LOCAL_MODEL)
