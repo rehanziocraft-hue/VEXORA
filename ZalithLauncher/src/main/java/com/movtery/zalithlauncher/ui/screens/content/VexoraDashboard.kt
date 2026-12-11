@@ -315,7 +315,12 @@ fun VexoraDashboard(
                 ) {
                     TextButton(
                         onClick = {
-                            if (!localModelBusy && !localModelReady) {
+                            if (!localModelBusy && localModelReady) {
+                                scope.launch {
+                                    VexoraLocalAiRuntime.unload()
+                                    aiStatus = "Local model unloaded from RAM"
+                                }
+                            } else if (!localModelBusy) {
                                 localModelBusy = true
                                 localModelProgress = 0f
                                 localModelError = null
@@ -333,11 +338,11 @@ fun VexoraDashboard(
                                 }
                             }
                         },
-                        enabled = !localModelBusy && !localModelReady
+                        enabled = !localModelBusy
                     ) {
                         Text(
                             when {
-                                localModelReady -> "LOCAL MODEL READY"
+                                localModelReady -> "UNLOAD LOCAL AI FROM RAM"
                                 localModelBusy -> "DOWNLOADING ${(localModelProgress * 100).toInt()}%"
                                 else -> "DOWNLOAD LOCAL AI · 614 MB"
                             },
