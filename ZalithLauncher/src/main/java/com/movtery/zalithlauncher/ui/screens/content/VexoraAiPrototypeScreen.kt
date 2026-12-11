@@ -103,16 +103,18 @@ fun VexoraAiPrototypeScreen(
         )
     }
     var draft by remember { mutableStateOf("") }
-    var speakReplies by remember { mutableStateOf(true) }
+    val settingsStore = remember(context) { VexoraAiSettingsStore(context) }
+    val initialSettings = remember(settingsStore) { settingsStore.load() }
+    var speakReplies by remember { mutableStateOf(initialSettings.speakReplies) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    var providerUrl by remember { mutableStateOf("https://api.openai.com") }
-    var providerModel by remember { mutableStateOf("gpt-4o-mini") }
-    var providerKey by remember { mutableStateOf("") }
+    var providerUrl by remember { mutableStateOf(initialSettings.baseUrl) }
+    var providerModel by remember { mutableStateOf(initialSettings.model) }
+    var providerKey by remember { mutableStateOf(initialSettings.apiKey) }
     var showAiSettings by remember { mutableStateOf(false) }
     var aiBusy by remember { mutableStateOf(false) }
-    var aiStatus by remember { mutableStateOf("AI provider belum dikonfigurasi · Demo mode") }
+    var aiStatus by remember { mutableStateOf(if (initialSettings.apiKey.isBlank()) "Local fallback siap · API key belum diset" else "Provider tersimpan · sedia untuk sambungan") }
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { status ->
@@ -234,6 +236,10 @@ fun VexoraAiPrototypeScreen(
                             onProviderModelChange = { providerModel = it },
                             providerKey = providerKey,
                             onProviderKeyChange = { providerKey = it },
+                            onSaveProviderSettings = {
+                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies))
+                                aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · Online AI ready to connect"
+                            },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
                         )
@@ -265,6 +271,10 @@ fun VexoraAiPrototypeScreen(
                             onProviderModelChange = { providerModel = it },
                             providerKey = providerKey,
                             onProviderKeyChange = { providerKey = it },
+                            onSaveProviderSettings = {
+                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies))
+                                aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · Online AI ready to connect"
+                            },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
                         )
@@ -412,6 +422,7 @@ private fun ConversationPanel(
     onProviderModelChange: (String) -> Unit,
     providerKey: String,
     onProviderKeyChange: (String) -> Unit,
+    onSaveProviderSettings: () -> Unit,
     aiStatus: String,
     aiBusy: Boolean
 ) {
@@ -471,10 +482,18 @@ private fun ConversationPanel(
                         label = { Text("API key (memory only)") }
                     )
                     Text(
-                        "Key hanya disimpan dalam memori sesi dan tidak dimasukkan ke APK atau disimpan ke fail. Untuk penggunaan sebenar, proxy milik sendiri lebih selamat.",
+                        "API key disimpan terenkripsi menggunakan Android Keystore pada peranti ini. Jangan kongsi key dengan orang lain.",
                         color = colors.muted,
                         fontSize = 10.sp
                     )
+                    Button(
+                        onClick = onSaveProviderSettings,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.purple)
+                    ) {
+                        Text("SAVE AI SETTINGS")
+                    }
                 }
             }
 
