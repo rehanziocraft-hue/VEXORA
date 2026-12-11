@@ -2,6 +2,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import android.app.ActivityManager
 import android.content.Context
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -42,8 +43,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private data class DashboardChatMessage(val text: String, val fromAssistant: Boolean)
+
+private fun configureDashboardEnglishVoice(engine: TextToSpeech) {
+    val voices = engine.voices.orEmpty()
+    val preferred = voices.firstOrNull {
+        it.locale.language.equals("en", true) && it.locale.country.equals("JP", true)
+    }
+    val fallback = voices.firstOrNull {
+        it.locale.language.equals("en", true) && it.locale.country.equals("US", true)
+    } ?: voices.firstOrNull { it.locale.language.equals("en", true) }
+    if (preferred != null) engine.voice = preferred
+    else if (fallback != null) engine.voice = fallback
+    else engine.language = Locale.US
+}
 
 @Composable
 fun VexoraDashboard(
@@ -80,6 +95,22 @@ fun VexoraDashboard(
     }
     var usedRamMb by remember { mutableStateOf<Long?>(null) }
     var totalRamMb by remember { mutableStateOf<Long?>(null) }
+    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+
+    DisposableEffect(appContext) {
+        val engine = TextToSpeech(appContext) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (status == TextToSpeech.SUCCESS) configureDashboardEnglishVoice(engine = ttsEngine ?: return@TextToSpeech)
+        }
+        ttsEngine = engine
+        onDispose {
+            engine.stop()
+            engine.shutdown()
+            ttsEngine = null
+            ttsReady = false
+        }
+    }
 
     LaunchedEffect(appContext) {
         val activityManager =
@@ -139,6 +170,14 @@ fun VexoraDashboard(
                 (if (it.fromAssistant) "assistant" else "user") to it.text
             })
             if (settings.memoryEnabled) settingsStore.saveConversationMemory(text, answer)
+            if (settings.speakReplies && ttsReady) {
+                ttsEngine?.let { voice ->
+                    configureDashboardEnglishVoice(voice)
+                    voice.setSpeechRate(0.94f)
+                    voice.setPitch(1.08f)
+                    voice.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-dashboard-reply")
+                }
+            }
             aiBusy = false
         }
     }
@@ -247,7 +286,7 @@ fun VexoraDashboard(
                     ) { Text("SEND", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
                 Text(
-                    if (aiBusy) "LABEL THINKING…" else aiStatus,
+                    if (aiBusy) "LABEL THINKING…" else "$aiStatus · Voice ${if (ttsReady) "READY" else "PREPARING"}",
                     color = colors.onSurfaceVariant,
                     fontSize = 9.sp
                 )
