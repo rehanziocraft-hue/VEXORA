@@ -116,7 +116,7 @@ fun VexoraAiPrototypeScreen(
         mutableStateListOf<VexoraAiMessage>().apply {
             val restored = VexoraAiSettingsStore(context).loadChatHistory()
             if (restored.isEmpty()) {
-                add(VexoraAiMessage("Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨", true))
+                add(VexoraAiMessage("Hello! I am VEXORA AI. We can start chatting here. ✨", true))
             } else {
                 restored.forEach { (role, content) ->
                     add(VexoraAiMessage(content, role == "assistant"))
@@ -138,7 +138,7 @@ fun VexoraAiPrototypeScreen(
     var providerKey by remember { mutableStateOf(initialSettings.apiKey) }
     var showAiSettings by remember { mutableStateOf(false) }
     var aiBusy by remember { mutableStateOf(false) }
-    var aiStatus by remember { mutableStateOf(if (initialSettings.apiKey.isBlank()) "Local fallback siap · API key belum diset" else "Provider tersimpan · sedia untuk sambungan") }
+    var aiStatus by remember { mutableStateOf(if (initialSettings.apiKey.isBlank()) "Local fallback ready · API key not set" else "Provider saved · ready to connect") }
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { status ->
@@ -168,7 +168,7 @@ fun VexoraAiPrototypeScreen(
         })
         draft = ""
         aiBusy = true
-        aiStatus = if (providerKey.isBlank()) "Local AI · Offline fallback aktif" else "Menghubungi AI provider…"
+        aiStatus = if (providerKey.isBlank()) "Local AI · Offline fallback active" else "Connecting to AI provider…"
         val history = messages.map {
             VexoraAiEngine.Message(
                 role = if (it.fromAssistant) "assistant" else "user",
@@ -313,7 +313,7 @@ fun VexoraAiPrototypeScreen(
                             onClearChatHistory = {
                                 settingsStore.clearChatHistory()
                                 messages.clear()
-                                messages.add(VexoraAiMessage("Chat history cleared. Hai! Aku VEXORA AI. ✨", true))
+                                messages.add(VexoraAiMessage("Chat history cleared. Hello! I am VEXORA AI. ✨", true))
                                 aiStatus = "Chat history cleared"
                             },
                             aiStatus = aiStatus,
