@@ -47,17 +47,32 @@ import java.util.Locale
 
 private data class DashboardChatMessage(val text: String, val fromAssistant: Boolean)
 
+/** Prefer English speech using an en-JP voice when installed; never switch to ja-JP
+ * for English text, because that would read English with Japanese phonetics. */
 private fun configureDashboardEnglishVoice(engine: TextToSpeech) {
-    val voices = engine.voices.orEmpty()
-    val preferred = voices.firstOrNull {
-        it.locale.language.equals("en", true) && it.locale.country.equals("JP", true)
+    val englishVoices = engine.voices.orEmpty().filter {
+        it.locale.language.equals("en", ignoreCase = true)
     }
-    val fallback = voices.firstOrNull {
-        it.locale.language.equals("en", true) && it.locale.country.equals("US", true)
-    } ?: voices.firstOrNull { it.locale.language.equals("en", true) }
-    if (preferred != null) engine.voice = preferred
-    else if (fallback != null) engine.voice = fallback
-    else engine.language = Locale.US
+    val preferred = englishVoices.firstOrNull {
+        it.locale.country.equals("JP", ignoreCase = true)
+    }
+    val fallback = englishVoices.firstOrNull {
+        it.locale.country.equals("US", ignoreCase = true)
+    } ?: englishVoices.firstOrNull {
+        it.locale.country.equals("GB", ignoreCase = true)
+    } ?: englishVoices.firstOrNull()
+
+    engine.setSpeechRate(0.92f)
+    engine.setPitch(1.08f)
+    if (preferred != null) {
+        engine.voice = preferred
+        engine.setLanguage(preferred.locale)
+    } else if (fallback != null) {
+        engine.voice = fallback
+        engine.setLanguage(fallback.locale)
+    } else {
+        engine.setLanguage(Locale.US)
+    }
 }
 
 @Composable
