@@ -332,6 +332,7 @@ fun VexoraAiPrototypeScreen(
                             ttsReady = ttsReady,
                             showAiSettings = showAiSettings,
                             onToggleAiSettings = { showAiSettings = !showAiSettings },
+                            memoryEnabled = memoryEnabled,
                             providerUrl = providerUrl,
                             onProviderUrlChange = { providerUrl = it },
                             providerModel = providerModel,
