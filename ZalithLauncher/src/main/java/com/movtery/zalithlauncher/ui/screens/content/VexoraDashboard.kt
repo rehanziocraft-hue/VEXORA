@@ -47,32 +47,17 @@ import java.util.Locale
 
 private data class DashboardChatMessage(val text: String, val fromAssistant: Boolean)
 
-/** Prefer English speech using an en-JP voice when installed; never switch to ja-JP
- * for English text, because that would read English with Japanese phonetics. */
-private fun configureDashboardEnglishVoice(engine: TextToSpeech) {
-    val englishVoices = engine.voices.orEmpty().filter {
-        it.locale.language.equals("en", ignoreCase = true)
+/** Speak English reply text using an installed Japanese TTS voice. */
+private fun configureDashboardJapaneseVoice(engine: TextToSpeech) {
+    val japaneseVoice = engine.voices.orEmpty().firstOrNull {
+        it.locale.language.equals("ja", ignoreCase = true)
     }
-    val preferred = englishVoices.firstOrNull {
-        it.locale.country.equals("JP", ignoreCase = true)
-    }
-    val fallback = englishVoices.firstOrNull {
-        it.locale.country.equals("US", ignoreCase = true)
-    } ?: englishVoices.firstOrNull {
-        it.locale.country.equals("GB", ignoreCase = true)
-    } ?: englishVoices.firstOrNull()
-
     engine.setSpeechRate(0.92f)
     engine.setPitch(1.08f)
-    if (preferred != null) {
-        engine.voice = preferred
-        engine.setLanguage(preferred.locale)
-    } else if (fallback != null) {
-        engine.voice = fallback
-        engine.setLanguage(fallback.locale)
-    } else {
-        engine.setLanguage(Locale.US)
+    if (japaneseVoice != null) {
+        engine.voice = japaneseVoice
     }
+    engine.setLanguage(Locale.JAPAN)
 }
 
 @Composable
@@ -120,7 +105,7 @@ fun VexoraDashboard(
     DisposableEffect(appContext) {
         val engine = TextToSpeech(appContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (status == TextToSpeech.SUCCESS) ttsEngine?.let { configureDashboardEnglishVoice(it) }
+            if (status == TextToSpeech.SUCCESS) ttsEngine?.let { configureDashboardJapaneseVoice(it) }
         }
         ttsEngine = engine
         onDispose {
@@ -195,7 +180,7 @@ fun VexoraDashboard(
             if (settings.memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (settings.speakReplies && ttsReady) {
                 ttsEngine?.let { voice ->
-                    configureDashboardEnglishVoice(voice)
+                    configureDashboardJapaneseVoice(voice)
                     voice.setSpeechRate(0.94f)
                     voice.setPitch(1.08f)
                     voice.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-dashboard-reply")
