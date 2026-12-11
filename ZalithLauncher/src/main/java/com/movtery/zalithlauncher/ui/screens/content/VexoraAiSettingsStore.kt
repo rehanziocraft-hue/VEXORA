@@ -19,7 +19,8 @@ internal class VexoraAiSettingsStore(context: Context) {
         val baseUrl: String = "https://api.openai.com",
         val model: String = "gpt-4o-mini",
         val apiKey: String = "",
-        val speakReplies: Boolean = true
+        val speakReplies: Boolean = true,
+        val memoryEnabled: Boolean = false
     )
 
     private val preferences = context.applicationContext
@@ -29,7 +30,8 @@ internal class VexoraAiSettingsStore(context: Context) {
         baseUrl = preferences.getString("base_url", "https://api.openai.com") ?: "https://api.openai.com",
         model = preferences.getString("model", "gpt-4o-mini") ?: "gpt-4o-mini",
         apiKey = runCatching { decrypt(preferences.getString("api_key_enc", null)) }.getOrDefault(""),
-        speakReplies = preferences.getBoolean("speak_replies", true)
+        speakReplies = preferences.getBoolean("speak_replies", true),
+        memoryEnabled = preferences.getBoolean("memory_enabled", false)
     )
 
     fun save(settings: Settings) {
@@ -39,7 +41,26 @@ internal class VexoraAiSettingsStore(context: Context) {
             .putString("model", settings.model.trim())
             .putString("api_key_enc", encryptedKey)
             .putBoolean("speak_replies", settings.speakReplies)
+            .putBoolean("memory_enabled", settings.memoryEnabled)
             .apply()
+    }
+
+    fun saveConversationMemory(userText: String, assistantText: String) {
+        if (!preferences.getBoolean("memory_enabled", false)) return
+        val old = runCatching { decrypt(preferences.getString("memory_enc", null)) }.getOrDefault("")
+        val entry = "User: ${userText.take(500)}\nVEXORA: ${assistantText.take(700)}"
+        val updated = (old.lines().filter { it.isNotBlank() } + entry)
+            .takeLast(20).joinToString("\n---\n").takeLast(12000)
+        preferences.edit().putString("memory_enc", encrypt(updated)).apply()
+    }
+
+    fun loadConversationMemory(): String {
+        if (!preferences.getBoolean("memory_enabled", false)) return ""
+        return runCatching { decrypt(preferences.getString("memory_enc", null)) }.getOrDefault("")
+    }
+
+    fun clearConversationMemory() {
+        preferences.edit().remove("memory_enc").apply()
     }
 
     private fun getOrCreateKey(): SecretKey {
