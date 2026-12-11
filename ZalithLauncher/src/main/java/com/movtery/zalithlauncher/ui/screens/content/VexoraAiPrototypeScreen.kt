@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -143,7 +144,7 @@ fun VexoraAiPrototypeScreen(
         val engine = TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (status == TextToSpeech.SUCCESS) {
-                configureEnglishJapaneseStyleVoice(tts!!)
+                configureEnglishWithJapaneseVoice(tts!!)
             }
         }
         tts = engine
@@ -212,7 +213,7 @@ fun VexoraAiPrototypeScreen(
             }
             if (memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (speakReplies && ttsReady) {
-                configureEnglishJapaneseStyleVoice(tts!!)
+                configureEnglishWithJapaneseVoice(tts!!)
                 tts?.setSpeechRate(0.92f)
                 tts?.setPitch(when (aiMood) { "HAPPY" -> 1.12f; "GENTLE" -> 1.04f; else -> 1.08f })
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
@@ -444,6 +445,25 @@ private fun CharacterArtwork(
     modifier: Modifier = Modifier
 ) {
     val colors = vexoraAiColors()
+    val idleTransition = rememberInfiniteTransition(label = "vexora-character-idle")
+    val idleOffset by idleTransition.animateFloat(
+        initialValue = -2.5f,
+        targetValue = 2.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "vexora-character-bob"
+    )
+    val idleScale by idleTransition.animateFloat(
+        initialValue = 0.992f,
+        targetValue = 1.008f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3000),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "vexora-character-breath"
+    )
     Box(
         modifier = modifier
             .background(colors.background, RoundedCornerShape(16.dp)),
@@ -453,7 +473,13 @@ private fun CharacterArtwork(
             Image(
                 painter = painterResource(id = imageId),
                 contentDescription = "VEXORA AI character",
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationY = idleOffset
+                        scaleX = idleScale
+                        scaleY = idleScale
+                    },
                 contentScale = ContentScale.Fit
             )
         } else {
