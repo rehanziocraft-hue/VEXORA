@@ -58,35 +58,17 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 
-/**
- * English speech with Japanese-locale voice priority. Android devices often do not
- * ship an en-JP voice; in that case use the best installed English voice rather
- * than a Japanese-language voice that would mispronounce English text.
- */
-private fun configureEnglishJapaneseStyleVoice(engine: TextToSpeech) {
-    val englishVoices = engine.voices.orEmpty().filter {
-        it.locale.language.equals("en", ignoreCase = true)
+/** Speak English reply text using an installed Japanese TTS voice. */
+private fun configureEnglishWithJapaneseVoice(engine: TextToSpeech) {
+    val japaneseVoice = engine.voices.orEmpty().firstOrNull {
+        it.locale.language.equals("ja", ignoreCase = true)
     }
-    val preferred = englishVoices.firstOrNull {
-        it.locale.country.equals("JP", ignoreCase = true)
-    }
-    val fallback = englishVoices.firstOrNull {
-        it.locale.country.equals("US", ignoreCase = true)
-    } ?: englishVoices.firstOrNull {
-        it.locale.country.equals("GB", ignoreCase = true)
-    } ?: englishVoices.firstOrNull()
-
     engine.setSpeechRate(0.92f)
     engine.setPitch(1.08f)
-    if (preferred != null) {
-        engine.voice = preferred
-        engine.setLanguage(preferred.locale)
-    } else if (fallback != null) {
-        engine.voice = fallback
-        engine.setLanguage(fallback.locale)
-    } else {
-        engine.setLanguage(Locale.US)
+    if (japaneseVoice != null) {
+        engine.voice = japaneseVoice
     }
+    engine.setLanguage(Locale.JAPAN)
 }
 
 private data class VexoraAiColors(
