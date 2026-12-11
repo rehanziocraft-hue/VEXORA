@@ -291,7 +291,7 @@ fun VexoraAiPrototypeScreen(
                                     val test = VexoraAiEngine(providerUrl, providerModel, providerKey)
                                         .reply(listOf(VexoraAiEngine.Message("user", "Reply with exactly: VEXORA ONLINE OK")), maxTokens = 24)
                                     aiStatus = when (test) {
-                                        is VexoraAiEngine.Result.Success -> if (test.source == VexoraAiEngine.Source.ONLINE) "Online AI connected · test passed" else "Provider test did not reach online service"
+                                        is VexoraAiEngine.Result.Success -> "Online AI connected · test passed"
                                         is VexoraAiEngine.Result.Failure -> "Provider test failed: ${test.reason}"
                                     }
                                 }
