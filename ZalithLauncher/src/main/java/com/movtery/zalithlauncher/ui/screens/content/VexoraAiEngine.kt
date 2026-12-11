@@ -55,10 +55,10 @@ class VexoraAiEngine(
 
     suspend fun reply(conversation: List<Message>, temperature: Double = 0.7, maxTokens: Int = 700): Result =
         withContext(Dispatchers.IO) {
-            if (baseUrl.isBlank()) return@withContext Result.Failure("AI provider URL belum dikonfigurasi.")
-            if (model.isBlank()) return@withContext Result.Failure("Model AI belum dipilih.")
-            if (apiKey.isBlank()) return@withContext Result.Failure("API key belum disediakan.")
-            if (conversation.isEmpty()) return@withContext Result.Failure("Mesej perbualan kosong.")
+            if (baseUrl.isBlank()) return@withContext Result.Failure("AI provider URL is not configured.")
+            if (model.isBlank()) return@withContext Result.Failure("No AI model has been selected.")
+            if (apiKey.isBlank()) return@withContext Result.Failure("No API key has been provided.")
+            if (conversation.isEmpty()) return@withContext Result.Failure("The conversation is empty.")
             try {
                 val messages = JSONArray().apply {
                     put(JSONObject().put("role", "system").put("content", systemPrompt))
@@ -95,7 +95,7 @@ class VexoraAiEngine(
                     else Result.Success(answer, Source.ONLINE)
                 }
             } catch (error: Exception) {
-                Result.Failure(error.message ?: "Tidak dapat menghubungi AI provider.")
+                Result.Failure(error.message ?: "Could not connect to the AI provider.")
             }
         }
 
@@ -122,7 +122,7 @@ class VexoraAiEngine(
                 "I am calm and observant, polite, supportive, and a little playful when appropriate. I become more focused when we solve problems together."
             listOf("ingat", "remember", "memory", "memori").any(q::contains) ->
                 when {
-                    memory.isNotBlank() -> "Ini memori yang dibenarkan untuk digunakan:\n${memory.take(900)}"
+                    memory.isNotBlank() -> "Here is the saved context I am allowed to use:\n${memory.take(900)}"
                     remembered != null -> "From the available chat history, you previously mentioned: “${remembered.take(220)}”. Enable Saved Memory in AI Setup for memory across sessions."
                     else -> "I can refer to saved chat history. Long-term memory is used only when you enable it in AI Setup."
                 }
@@ -142,7 +142,7 @@ class VexoraAiEngine(
                 if (remembered != null) "I am connecting this question to something you mentioned earlier: “${remembered.take(160)}”. Could you share one more detail so I do not misunderstand?"
                 else "I am still in basic offline mode. I can use chat context and help with VEXORA, Android, and Minecraft. For deeper open-ended answers, an online AI model needs to be configured."
         }
-        return if (remoteError != null) "$answer\n\nOnline AI tidak dapat dicapai; aku beralih ke Local Fallback." else answer
+        return if (remoteError != null) "$answer\n\nThe online AI service is unavailable, so I switched to Local Fallback." else answer
     }
 
     companion object {
