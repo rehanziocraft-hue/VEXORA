@@ -461,6 +461,7 @@ dependencies {
     implementation(libs.zip4j)
     implementation(libs.okio)
     implementation(libs.okhttp)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
     implementation(libs.ktor.http)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
