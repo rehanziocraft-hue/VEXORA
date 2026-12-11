@@ -150,10 +150,14 @@ fun VexoraAiPrototypeScreen(
             )
         }
         scope.launch {
+            val savedMemory = if (memoryEnabled) settingsStore.loadConversationMemory() else ""
+            val companionPrompt = VexoraAiEngine.DEFAULT_SYSTEM_PROMPT +
+                if (savedMemory.isBlank()) "" else "\n\nUser-approved long-term memory (context only):\n$savedMemory"
             val result = VexoraAiEngine(
                 baseUrl = providerUrl,
                 model = providerModel,
-                apiKey = providerKey
+                apiKey = providerKey,
+                systemPrompt = companionPrompt
             ).replyHybrid(history)
             aiBusy = false
             val answer = when (result) {
