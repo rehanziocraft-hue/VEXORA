@@ -112,6 +112,10 @@ fun VexoraDashboard(
     var totalRamMb by remember { mutableStateOf<Long?>(null) }
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    var localModelReady by remember { mutableStateOf(VexoraLocalAiRuntime.isModelDownloaded(appContext)) }
+    var localModelBusy by remember { mutableStateOf(false) }
+    var localModelProgress by remember { mutableStateOf(0f) }
+    var localModelError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(appContext) {
         val engine = TextToSpeech(appContext) { status ->
@@ -164,14 +168,15 @@ fun VexoraDashboard(
                 baseUrl = settings.baseUrl,
                 model = settings.model,
                 apiKey = settings.apiKey,
-                systemPrompt = prompt
+                systemPrompt = prompt,
+                appContext = appContext
             ).replyHybrid(history)
             val answer = when (result) {
                 is VexoraAiEngine.Result.Success -> {
-                    aiStatus = if (result.source == VexoraAiEngine.Source.ONLINE) {
-                        "Online AI · " + settings.model
-                    } else {
-                        "Local fallback · Offline"
+                    aiStatus = when (result.source) {
+                        VexoraAiEngine.Source.ONLINE -> "Online AI · " + settings.model
+                        VexoraAiEngine.Source.LOCAL_MODEL -> "Local AI · Qwen3 0.6B"
+                        VexoraAiEngine.Source.LOCAL -> "Local fallback · Offline"
                     }
                     result.reply
                 }
@@ -299,6 +304,52 @@ fun VexoraDashboard(
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
                     ) { Text("SEND", color = Color.White, fontWeight = FontWeight.Bold) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            if (!localModelBusy && !localModelReady) {
+                                localModelBusy = true
+                                localModelProgress = 0f
+                                localModelError = null
+                                scope.launch {
+                                    val result = VexoraLocalAiRuntime.downloadModel(appContext) {
+                                        localModelProgress = it
+                                    }
+                                    result.onSuccess {
+                                        localModelReady = true
+                                        aiStatus = "Local AI model ready · Qwen3 0.6B"
+                                    }.onFailure {
+                                        localModelError = it.message ?: "Model download failed"
+                                    }
+                                    localModelBusy = false
+                                }
+                            }
+                        },
+                        enabled = !localModelBusy && !localModelReady
+                    ) {
+                        Text(
+                            when {
+                                localModelReady -> "LOCAL MODEL READY"
+                                localModelBusy -> "DOWNLOADING ${(localModelProgress * 100).toInt()}%"
+                                else -> "DOWNLOAD LOCAL AI · 614 MB"
+                            },
+                            color = colors.primary,
+                            fontSize = 9.sp
+                        )
+                    }
+                    if (localModelError != null) {
+                        Text(
+                            localModelError.orEmpty(),
+                            color = colors.error,
+                            fontSize = 9.sp,
+                            maxLines = 2
+                        )
+                    }
                 }
                 Text(
                     if (aiBusy) "LABEL THINKING…" else "$aiStatus · Voice ${if (ttsReady) "READY" else "PREPARING"}",
