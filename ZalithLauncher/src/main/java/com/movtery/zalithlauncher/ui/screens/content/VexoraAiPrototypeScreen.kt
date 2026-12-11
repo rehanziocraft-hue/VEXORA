@@ -197,15 +197,16 @@ fun VexoraAiPrototypeScreen(
                 baseUrl = providerUrl,
                 model = providerModel,
                 apiKey = providerKey,
-                systemPrompt = companionPrompt
+                systemPrompt = companionPrompt,
+                appContext = context.applicationContext
             ).replyHybrid(history)
             aiBusy = false
             val answer = when (result) {
                 is VexoraAiEngine.Result.Success -> {
-                    aiStatus = if (result.source == VexoraAiEngine.Source.ONLINE) {
-                        "Online AI connected · $providerModel"
-                    } else {
-                        "Local Fallback active · provider unavailable or not configured"
+                    aiStatus = when (result.source) {
+                        VexoraAiEngine.Source.ONLINE -> "Online AI connected · $providerModel"
+                        VexoraAiEngine.Source.LOCAL_MODEL -> "Local AI active · Qwen3 0.6B"
+                        VexoraAiEngine.Source.LOCAL -> "Local Fallback active · provider unavailable or not configured"
                     }
                     result.reply
                 }
