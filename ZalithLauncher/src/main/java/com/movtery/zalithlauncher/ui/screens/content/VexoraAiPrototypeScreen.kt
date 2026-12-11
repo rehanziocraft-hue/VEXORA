@@ -247,6 +247,7 @@ fun VexoraAiPrototypeScreen(
                             ttsReady = ttsReady,
                             showAiSettings = showAiSettings,
                             onToggleAiSettings = { showAiSettings = !showAiSettings },
+                            memoryEnabled = memoryEnabled,
                             providerUrl = providerUrl,
                             onProviderUrlChange = { providerUrl = it },
                             providerModel = providerModel,
@@ -311,7 +312,27 @@ fun VexoraAiPrototypeScreen(
                             onProviderKeyChange = { providerKey = it },
                             onSaveProviderSettings = {
                                 settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies, memoryEnabled))
-                                aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · Online AI ready to connect"
+                                aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · ready for connection test"
+                            },
+                            onTestProvider = {
+                                scope.launch {
+                                    aiStatus = "Testing provider connection…"
+                                    val test = VexoraAiEngine(providerUrl, providerModel, providerKey)
+                                        .reply(listOf(VexoraAiEngine.Message("user", "Reply with exactly: VEXORA ONLINE OK")), maxTokens = 24)
+                                    aiStatus = when (test) {
+                                        is VexoraAiEngine.Result.Success -> "Online AI connected · test passed"
+                                        is VexoraAiEngine.Result.Failure -> "Provider test failed: ${test.reason}"
+                                    }
+                                }
+                            },
+                            onMemoryToggle = { enabled ->
+                                memoryEnabled = enabled
+                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies, enabled))
+                                if (!enabled) settingsStore.clearConversationMemory()
+                            },
+                            onClearMemory = {
+                                settingsStore.clearConversationMemory()
+                                aiStatus = "Saved memory cleared"
                             },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
@@ -456,6 +477,7 @@ private fun ConversationPanel(
     ttsReady: Boolean,
     showAiSettings: Boolean,
     onToggleAiSettings: () -> Unit,
+    memoryEnabled: Boolean,
     providerUrl: String,
     onProviderUrlChange: (String) -> Unit,
     providerModel: String,
