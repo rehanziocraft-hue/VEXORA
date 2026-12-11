@@ -57,6 +57,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
+
+/**
+ * Prefer an English voice tagged for Japan (English with a Japanese locale/accent).
+ * If unavailable, use an installed standard English voice. Android TTS controls
+ * the actual accent and voice identity; this cannot guarantee an anime/female voice.
+ */
+private fun configureEnglishJapaneseStyleVoice(engine: TextToSpeech) {
+    val available = engine.voices.orEmpty()
+    val preferred = available.firstOrNull {
+        it.locale.language.equals("en", ignoreCase = true) &&
+            it.locale.country.equals("JP", ignoreCase = true)
+    }
+    val fallback = available.firstOrNull {
+        it.locale.language.equals("en", ignoreCase = true) &&
+            it.locale.country.equals("US", ignoreCase = true)
+    } ?: available.firstOrNull {
+        it.locale.language.equals("en", ignoreCase = true)
+    }
+
+    if (preferred != null) {
+        engine.voice = preferred
+    } else if (fallback != null) {
+        engine.voice = fallback
+    } else {
+        engine.language = Locale.US
+    }
+}
+
 private data class VexoraAiColors(
     val background: Color,
     val panel: Color,
@@ -122,9 +150,7 @@ fun VexoraAiPrototypeScreen(
         val engine = TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (status == TextToSpeech.SUCCESS) {
-                tts?.setSpeechRate(0.94f)
-                tts?.setPitch(1.08f)
-                tts?.language = Locale("ms", "MY")
+                configureEnglishJapaneseStyleVoice(tts!!)
             }
         }
         tts = engine
@@ -183,9 +209,7 @@ fun VexoraAiPrototypeScreen(
             }
             if (memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (speakReplies && ttsReady) {
-                val language = if (Regex("[a-z]").containsMatchIn(answer.lowercase()) &&
-                    (answer.contains("the ", true) || answer.contains("you ", true))) Locale.US else Locale("ms", "MY")
-                tts?.language = language
+                configureEnglishJapaneseStyleVoice(tts!!)
                 tts?.setSpeechRate(0.94f)
                 tts?.setPitch(when (aiMood) { "HAPPY" -> 1.12f; "GENTLE" -> 1.02f; else -> 1.08f })
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
