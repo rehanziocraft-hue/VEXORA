@@ -126,9 +126,16 @@ fun VexoraAiPrototypeScreen(
     val context = LocalContext.current
     val colors = vexoraAiColors()
     val messages = remember {
-        mutableStateListOf(
-            VexoraAiMessage("Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨", true)
-        )
+        mutableStateListOf<VexoraAiMessage>().apply {
+            val restored = VexoraAiSettingsStore(context).loadChatHistory()
+            if (restored.isEmpty()) {
+                add(VexoraAiMessage("Hai! Aku VEXORA AI. Kita boleh mula berbual di sini. ✨", true))
+            } else {
+                restored.forEach { (role, content) ->
+                    add(VexoraAiMessage(content, role == "assistant"))
+                }
+            }
+        }
     }
     var draft by remember { mutableStateOf("") }
     val settingsStore = remember(context) { VexoraAiSettingsStore(context) }
@@ -166,6 +173,9 @@ fun VexoraAiPrototypeScreen(
         val text = draft.trim()
         if (text.isEmpty() || aiBusy) return
         messages.add(VexoraAiMessage(text, false))
+        settingsStore.saveChatHistory(messages.map {
+            (if (it.fromAssistant) "assistant" else "user") to it.text
+        })
         draft = ""
         aiBusy = true
         aiStatus = if (providerKey.isBlank()) "Local AI · Offline fallback aktif" else "Menghubungi AI provider…"
@@ -201,6 +211,9 @@ fun VexoraAiPrototypeScreen(
                 }
             }
             messages.add(VexoraAiMessage(answer, true))
+            settingsStore.saveChatHistory(messages.map {
+                (if (it.fromAssistant) "assistant" else "user") to it.text
+            })
             aiMood = when {
                 answer.contains("maaf", true) || answer.contains("sorry", true) -> "GENTLE"
                 answer.contains("berjaya", true) || answer.contains("great", true) -> "HAPPY"
@@ -306,6 +319,12 @@ fun VexoraAiPrototypeScreen(
                                 settingsStore.clearConversationMemory()
                                 aiStatus = "Saved memory cleared"
                             },
+                            onClearChatHistory = {
+                                settingsStore.clearChatHistory()
+                                messages.clear()
+                                messages.add(VexoraAiMessage("Chat history cleared. Hai! Aku VEXORA AI. ✨", true))
+                                aiStatus = "Chat history cleared"
+                            },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
                         )
@@ -362,6 +381,12 @@ fun VexoraAiPrototypeScreen(
                             onClearMemory = {
                                 settingsStore.clearConversationMemory()
                                 aiStatus = "Saved memory cleared"
+                            },
+                            onClearChatHistory = {
+                                settingsStore.clearChatHistory()
+                                messages.clear()
+                                messages.add(VexoraAiMessage("Chat history cleared. Hai! Aku VEXORA AI. ✨", true))
+                                aiStatus = "Chat history cleared"
                             },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
@@ -517,6 +542,7 @@ private fun ConversationPanel(
     onTestProvider: () -> Unit,
     onMemoryToggle: (Boolean) -> Unit,
     onClearMemory: () -> Unit,
+    onClearChatHistory: () -> Unit,
     aiStatus: String,
     aiBusy: Boolean
 ) {
@@ -603,6 +629,9 @@ private fun ConversationPanel(
                     }
                     TextButton(onClick = onClearMemory) {
                         Text("CLEAR SAVED MEMORY", color = colors.muted)
+                    }
+                    TextButton(onClick = onClearChatHistory) {
+                        Text("CLEAR CHAT HISTORY", color = colors.muted)
                     }
                     /* SAVE_BUTTON_REMOVED
                     Button(
