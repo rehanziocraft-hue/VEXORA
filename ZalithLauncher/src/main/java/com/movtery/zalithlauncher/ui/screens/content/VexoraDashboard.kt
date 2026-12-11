@@ -123,7 +123,7 @@ fun VexoraDashboard(
             val answer = when (result) {
                 is VexoraAiEngine.Result.Success -> {
                     aiStatus = if (result.source == VexoraAiEngine.Source.ONLINE) {
-                        "Online AI · $${settings.model}"
+                        "Online AI · " + settings.model
                     } else {
                         "Local fallback · Offline"
                     }
