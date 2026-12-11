@@ -106,6 +106,8 @@ fun VexoraAiPrototypeScreen(
     val settingsStore = remember(context) { VexoraAiSettingsStore(context) }
     val initialSettings = remember(settingsStore) { settingsStore.load() }
     var speakReplies by remember { mutableStateOf(initialSettings.speakReplies) }
+    var memoryEnabled by remember { mutableStateOf(initialSettings.memoryEnabled) }
+    var aiMood by remember { mutableStateOf("CALM") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -120,7 +122,9 @@ fun VexoraAiPrototypeScreen(
         val engine = TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale("ms", "MY")
+                engine.setSpeechRate(0.94f)
+                engine.setPitch(1.08f)
+                engine.language = Locale("ms", "MY")
             }
         }
         tts = engine
@@ -167,7 +171,19 @@ fun VexoraAiPrototypeScreen(
                 }
             }
             messages.add(VexoraAiMessage(answer, true))
+            aiMood = when {
+                answer.contains("maaf", true) || answer.contains("sorry", true) -> "GENTLE"
+                answer.contains("berjaya", true) || answer.contains("great", true) -> "HAPPY"
+                answer.contains("crash", true) || answer.contains("error", true) -> "FOCUSED"
+                else -> "CALM"
+            }
+            if (memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (speakReplies && ttsReady) {
+                val language = if (Regex("[a-z]").containsMatchIn(answer.lowercase()) &&
+                    (answer.contains("the ", true) || answer.contains("you ", true))) Locale.US else Locale("ms", "MY")
+                tts?.language = language
+                tts?.setSpeechRate(0.94f)
+                tts?.setPitch(when (aiMood) { "HAPPY" -> 1.12f; "GENTLE" -> 1.02f; else -> 1.08f })
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
             }
         }
@@ -217,7 +233,8 @@ fun VexoraAiPrototypeScreen(
                     ) {
                         CharacterSidePanel(
                             modifier = Modifier.weight(0.38f).fillMaxSize(),
-                            ttsReady = ttsReady
+                            ttsReady = ttsReady,
+                            mood = aiMood
                         )
                         ConversationPanel(
                             modifier = Modifier.weight(0.62f).fillMaxSize(),
@@ -237,8 +254,28 @@ fun VexoraAiPrototypeScreen(
                             providerKey = providerKey,
                             onProviderKeyChange = { providerKey = it },
                             onSaveProviderSettings = {
-                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies))
-                                aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · Online AI ready to connect"
+                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies, memoryEnabled))
+                                aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · ready for connection test"
+                            },
+                            onTestProvider = {
+                                scope.launch {
+                                    aiStatus = "Testing provider connection…"
+                                    val test = VexoraAiEngine(providerUrl, providerModel, providerKey)
+                                        .reply(listOf(VexoraAiEngine.Message("user", "Reply with exactly: VEXORA ONLINE OK")), maxTokens = 24)
+                                    aiStatus = when (test) {
+                                        is VexoraAiEngine.Result.Success -> if (test.source == VexoraAiEngine.Source.ONLINE) "Online AI connected · test passed" else "Provider test did not reach online service"
+                                        is VexoraAiEngine.Result.Failure -> "Provider test failed: ${test.reason}"
+                                    }
+                                }
+                            },
+                            onMemoryToggle = { enabled ->
+                                memoryEnabled = enabled
+                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies, enabled))
+                                if (!enabled) settingsStore.clearConversationMemory()
+                            },
+                            onClearMemory = {
+                                settingsStore.clearConversationMemory()
+                                aiStatus = "Saved memory cleared"
                             },
                             aiStatus = aiStatus,
                             aiBusy = aiBusy
@@ -252,7 +289,8 @@ fun VexoraAiPrototypeScreen(
                         CharacterSidePanel(
                             modifier = Modifier.fillMaxWidth().height(116.dp),
                             ttsReady = ttsReady,
-                            compact = true
+                            compact = true,
+                            mood = aiMood
                         )
                         ConversationPanel(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -272,7 +310,7 @@ fun VexoraAiPrototypeScreen(
                             providerKey = providerKey,
                             onProviderKeyChange = { providerKey = it },
                             onSaveProviderSettings = {
-                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies))
+                                settingsStore.save(VexoraAiSettingsStore.Settings(providerUrl, providerModel, providerKey, speakReplies, memoryEnabled))
                                 aiStatus = if (providerKey.isBlank()) "Settings saved · Local fallback active" else "Settings saved · Online AI ready to connect"
                             },
                             aiStatus = aiStatus,
@@ -289,7 +327,8 @@ fun VexoraAiPrototypeScreen(
 private fun CharacterSidePanel(
     modifier: Modifier,
     ttsReady: Boolean,
-    compact: Boolean = false
+    compact: Boolean = false,
+    mood: String = "CALM"
 ) {
     val colors = vexoraAiColors()
     val context = LocalContext.current
@@ -316,7 +355,7 @@ private fun CharacterSidePanel(
                     imageId = characterImageId,
                     modifier = Modifier.size(width = 92.dp, height = 100.dp)
                 )
-                CharacterDetails(ttsReady = ttsReady, compact = true)
+                CharacterDetails(ttsReady = ttsReady, compact = true, mood = mood)
             }
         } else {
             Column(
@@ -328,7 +367,7 @@ private fun CharacterSidePanel(
                     imageId = characterImageId,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 )
-                CharacterDetails(ttsReady = ttsReady)
+                CharacterDetails(ttsReady = ttsReady, mood = mood)
             }
         }
     }
@@ -371,7 +410,8 @@ private fun CharacterArtwork(
 @Composable
 private fun CharacterDetails(
     ttsReady: Boolean,
-    compact: Boolean = false
+    compact: Boolean = false,
+    mood: String = "CALM"
 ) {
     val colors = vexoraAiColors()
     Column(
@@ -397,7 +437,7 @@ private fun CharacterDetails(
             fontSize = 11.sp
         )
         Text(
-            "2D character · animation stage next",
+            "2D character · $mood",
             color = colors.muted.copy(alpha = 0.8f),
             fontSize = 9.sp
         )
@@ -423,6 +463,9 @@ private fun ConversationPanel(
     providerKey: String,
     onProviderKeyChange: (String) -> Unit,
     onSaveProviderSettings: () -> Unit,
+    onTestProvider: () -> Unit,
+    onMemoryToggle: (Boolean) -> Unit,
+    onClearMemory: () -> Unit,
     aiStatus: String,
     aiBusy: Boolean
 ) {
@@ -486,6 +529,31 @@ private fun ConversationPanel(
                         color = colors.muted,
                         fontSize = 10.sp
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onSaveProviderSettings,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.purple)
+                        ) { Text("SAVE SETTINGS") }
+                        Button(
+                            onClick = onTestProvider,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.purple.copy(alpha = 0.75f))
+                        ) { Text("TEST ONLINE") }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(
+                            checked = memoryEnabled,
+                            onCheckedChange = onMemoryToggle
+                        )
+                        Text("Allow encrypted long-term memory", color = colors.text, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = onClearMemory) {
+                        Text("CLEAR SAVED MEMORY", color = colors.muted)
+                    }
+                    /* SAVE_BUTTON_REMOVED
                     Button(
                         onClick = onSaveProviderSettings,
                         modifier = Modifier.fillMaxWidth(),
@@ -494,6 +562,7 @@ private fun ConversationPanel(
                     ) {
                         Text("SAVE AI SETTINGS")
                     }
+                    */
                 }
             }
 
