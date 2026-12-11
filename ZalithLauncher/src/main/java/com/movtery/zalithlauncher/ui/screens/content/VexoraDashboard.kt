@@ -124,6 +124,9 @@ fun VexoraDashboard(
         }
         ttsEngine = engine
         onDispose {
+            settingsStore.saveChatHistory(messages.map {
+                (if (it.fromAssistant) "assistant" else "user") to it.text
+            })
             engine.stop()
             engine.shutdown()
             ttsEngine = null
