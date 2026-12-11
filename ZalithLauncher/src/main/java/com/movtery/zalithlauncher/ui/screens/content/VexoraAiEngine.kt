@@ -1,5 +1,6 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -17,10 +18,11 @@ class VexoraAiEngine(
     private val model: String,
     private val apiKey: String,
     private val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
-    private val client: OkHttpClient = sharedClient
+    private val client: OkHttpClient = sharedClient,
+    private val appContext: Context? = null
 ) {
     data class Message(val role: String, val content: String)
-    enum class Source { ONLINE, LOCAL }
+    enum class Source { ONLINE, LOCAL_MODEL, LOCAL }
     sealed interface Result {
         data class Success(val reply: String, val source: Source) : Result
         data class Failure(val reason: String, val httpCode: Int? = null) : Result
@@ -28,10 +30,21 @@ class VexoraAiEngine(
 
     suspend fun replyHybrid(conversation: List<Message>): Result {
         val latest = conversation.lastOrNull { it.role == "user" }?.content.orEmpty()
-        if (apiKey.isBlank()) return Result.Success(localReply(latest, conversation), Source.LOCAL)
+
+        suspend fun offlineResult(remoteError: String? = null): Result.Success {
+            val localModelReply = appContext?.let {
+                VexoraLocalAiRuntime.reply(it, systemPrompt, conversation)
+            }
+            if (!localModelReply.isNullOrBlank()) {
+                return Result.Success(localModelReply, Source.LOCAL_MODEL)
+            }
+            return Result.Success(localReply(latest, conversation, remoteError), Source.LOCAL)
+        }
+
+        if (apiKey.isBlank()) return offlineResult()
         return when (val remote = reply(conversation)) {
             is Result.Success -> remote
-            is Result.Failure -> Result.Success(localReply(latest, conversation, remote.reason), Source.LOCAL)
+            is Result.Failure -> offlineResult(remote.reason)
         }
     }
 
