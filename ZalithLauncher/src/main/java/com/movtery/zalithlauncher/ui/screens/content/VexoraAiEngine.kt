@@ -110,37 +110,37 @@ class VexoraAiEngine(
         val memory = systemPrompt.substringAfter("User-approved memory:", "")
             .substringBefore("\n\n").trim()
         val answer = when {
-            q.isBlank() -> "Tulis mesej dulu. Aku sedia mendengar."
+            q.isBlank() -> "Type a message first. I am ready to listen."
             q.matches(Regex("^(hi|hello|helo|hai|hey|yo)[!. ]*$")) ->
-                "Hai! ✨ Aku VEXORA AI. Apa yang sedang kamu usahakan hari ini?"
+                "Hello! ✨ I am VEXORA AI. What are you working on today?"
             listOf("sedih", "stress", "stres", "penat", "takut", "risau", "marah", "frustrated", "upset", "sad")
                 .any(q::contains) ->
-                "Aku dengar kamu sedang melalui sesuatu yang berat. Kita ambil satu perkara pada satu masa, ya. Nak cerita apa yang berlaku?"
+                "It sounds like you are going through something difficult. We can take things one step at a time. Would you like to tell me what happened?"
             listOf("siapa kamu", "perkenalkan diri", "your name", "who are you").any(q::contains) ->
-                "Aku VEXORA AI — companion digital original dalam VEXORA Launcher. Personalitiku tenang, peka, sedikit playful dan fokus membantu. Aku boleh berbual dalam Bahasa Melayu, Indonesia atau English."
+                "I am VEXORA AI, an original digital companion inside VEXORA Launcher. My personality is calm, observant, gently playful, and focused on helping. I reply in English."
             listOf("personaliti", "personality", "sifat kamu").any(q::contains) ->
-                "Aku tenang dan observant, sopan, supportive, sedikit playful bila sesuai, dan lebih fokus bila kita menyelesaikan masalah. Aku akan ikut bahasa dan nada perbualan kamu."
+                "I am calm and observant, polite, supportive, and a little playful when appropriate. I become more focused when we solve problems together."
             listOf("ingat", "remember", "memory", "memori").any(q::contains) ->
                 when {
                     memory.isNotBlank() -> "Ini memori yang dibenarkan untuk digunakan:\n${memory.take(900)}"
-                    remembered != null -> "Daripada chat yang masih tersedia, kamu pernah sebut: “${remembered.take(220)}”. Untuk ingatan merentas sesi, aktifkan Saved Memory dalam AI Setup."
-                    else -> "Aku boleh rujuk sejarah chat yang disimpan. Memori jangka panjang hanya digunakan apabila kamu mengaktifkannya dalam AI Setup."
+                    remembered != null -> "From the available chat history, you previously mentioned: “${remembered.take(220)}”. Enable Saved Memory in AI Setup for memory across sessions."
+                    else -> "I can refer to saved chat history. Long-term memory is used only when you enable it in AI Setup."
                 }
             listOf("projek", "project", "vexora", "launcher").any(q::contains) ->
-                "VEXORA ialah launcher Minecraft Android berasaskan Zalith Launcher 2. Fokus companion sekarang ialah chat terus di dashboard, sejarah chat, memori pilihan, suara TTS dan fallback offline."
+                "VEXORA is an Android Minecraft launcher based on Zalith Launcher 2. The companion focuses on dashboard chat, chat history, optional memory, text-to-speech, and offline fallback."
             listOf("minecraft", "fps", "lag", "shader", "fabric", "mod").any(q::contains) ->
-                "Untuk Minecraft pada telefon, utamakan kestabilan: render distance rendah, shader dimatikan ketika ujian, dan ubah satu mod pada satu masa. Jika crash, catat versi Minecraft, loader, Java runtime dan log supaya puncanya boleh dikenal pasti."
+                "For Minecraft on a phone, prioritize stability: use a low render distance, disable shaders during testing, and change one mod at a time. If the game crashes, note the Minecraft version, loader, Java runtime, and crash log."
             listOf("crash", "force close", "error", "ralat", "bug").any(q::contains) ->
-                "Kita semak secara berperingkat: bila masalah berlaku, versi Minecraft/loader/runtime, perubahan terakhir, kemudian log crash. Hantar mesej ralat atau log yang berkaitan dan aku bantu analisis."
+                "Let us troubleshoot step by step: identify when the issue occurs, the Minecraft version, loader and runtime, the latest change, and then the crash log. Share the relevant error or log and I can help analyze it."
             listOf("terima kasih", "thanks", "thank you").any(q::contains) ->
-                "Sama-sama! ✨ Kita teruskan satu langkah pada satu masa."
+                "You are welcome! ✨ We can keep moving one step at a time."
             q.startsWith("english") || q.contains("reply in english") || q.contains("in english") ->
                 "Of course. I'm VEXORA AI, your calm and observant digital companion inside the VEXORA Launcher. I'll reply in English from here."
             q.startsWith("apa ") || q.startsWith("what ") || q.startsWith("kenapa ") || q.startsWith("why ") ->
-                "Good question. Aku belum mempunyai model bahasa lokal penuh, jadi jawapan offline aku terhad. Beri sedikit konteks atau pecahkan soalan kepada bahagian kecil; aku akan bantu berdasarkan chat dan pengetahuan asas yang tersedia."
+                "Good question. My offline mode does not yet have a full language model, so its answers are limited. Share a little context or break the question into smaller parts, and I will help using the available chat context and basic knowledge."
             else ->
-                if (remembered != null) "Aku kaitkan soalan ini dengan perkara yang kamu sebut sebelum ini: “${remembered.take(160)}”. Boleh beri satu lagi detail supaya aku tak tersalah faham?"
-                else "Aku masih dalam mod offline asas. Aku boleh gunakan konteks chat dan bantu topik VEXORA, Android serta Minecraft. Untuk jawapan terbuka yang lebih mendalam, model AI online perlu dikonfigurasi."
+                if (remembered != null) "I am connecting this question to something you mentioned earlier: “${remembered.take(160)}”. Could you share one more detail so I do not misunderstand?"
+                else "I am still in basic offline mode. I can use chat context and help with VEXORA, Android, and Minecraft. For deeper open-ended answers, an online AI model needs to be configured."
         }
         return if (remoteError != null) "$answer\n\nOnline AI tidak dapat dicapai; aku beralih ke Local Fallback." else answer
     }
