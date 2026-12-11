@@ -398,6 +398,7 @@ private fun CharacterSidePanel(
 ) {
     val colors = vexoraAiColors()
     val context = LocalContext.current
+    val live2dStatus = remember(context) { VexoraLive2DAssets.inspect(context) }
     val characterImageId = remember(context) {
         context.resources.getIdentifier(
             "vexora_character",
@@ -421,7 +422,7 @@ private fun CharacterSidePanel(
                     imageId = characterImageId,
                     modifier = Modifier.size(width = 92.dp, height = 100.dp)
                 )
-                CharacterDetails(ttsReady = ttsReady, compact = true, mood = mood)
+                CharacterDetails(ttsReady = ttsReady, compact = true, mood = mood, live2dStatus = live2dStatus)
             }
         } else {
             Column(
@@ -433,7 +434,7 @@ private fun CharacterSidePanel(
                     imageId = characterImageId,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 )
-                CharacterDetails(ttsReady = ttsReady, mood = mood)
+                CharacterDetails(ttsReady = ttsReady, mood = mood, live2dStatus = live2dStatus)
             }
         }
     }
@@ -502,7 +503,8 @@ private fun CharacterArtwork(
 private fun CharacterDetails(
     ttsReady: Boolean,
     compact: Boolean = false,
-    mood: String = "CALM"
+    mood: String = "CALM",
+    live2dStatus: VexoraLive2DAssets.Status
 ) {
     val colors = vexoraAiColors()
     Column(
@@ -526,6 +528,15 @@ private fun CharacterDetails(
             if (ttsReady) "Voice output ready" else "Preparing voice output…",
             color = colors.muted,
             fontSize = 11.sp
+        )
+        Text(
+            if (live2dStatus.bundleReady) {
+                "Live2D assets ready · Cubism runtime pending"
+            } else {
+                "Live2D model bundle not installed"
+            },
+            color = if (live2dStatus.bundleReady) colors.purple else colors.muted,
+            fontSize = 9.sp
         )
         Text(
             "2D character · $mood",
