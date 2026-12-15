@@ -47,19 +47,6 @@ import java.util.Locale
 
 private data class DashboardChatMessage(val text: String, val fromAssistant: Boolean)
 
-/** Speak English reply text using an installed Japanese TTS voice. */
-private fun configureDashboardJapaneseVoice(engine: TextToSpeech) {
-    val japaneseVoice = engine.voices.orEmpty().firstOrNull {
-        it.locale.language.equals("ja", ignoreCase = true)
-    }
-    engine.setSpeechRate(0.92f)
-    engine.setPitch(1.08f)
-    if (japaneseVoice != null) {
-        engine.voice = japaneseVoice
-    }
-    engine.setLanguage(Locale.JAPAN)
-}
-
 @Composable
 fun VexoraDashboard(
     onPlay: () -> Unit = {},
@@ -70,8 +57,7 @@ fun VexoraDashboard(
     onResourcePacks: () -> Unit = {},
     onAi: () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    val appContext = context.applicationContext
+    val appContext = LocalContext.current.applicationContext
     val colors = MaterialTheme.colorScheme
     val settingsStore = remember(appContext) { VexoraAiSettingsStore(appContext) }
     val settings = remember(settingsStore) { settingsStore.load() }
@@ -80,7 +66,7 @@ fun VexoraDashboard(
         mutableStateListOf<DashboardChatMessage>().apply {
             val history = settingsStore.loadChatHistory()
             if (history.isEmpty()) {
-                add(DashboardChatMessage("Hai! Aku VEXORA AI. Nak buat apa hari ini? ✨", true))
+                add(DashboardChatMessage("Hello! I'm VEXORA AI. How can I help today?", true))
             } else {
                 history.takeLast(30).forEach { (role, text) ->
                     add(DashboardChatMessage(text, role == "assistant"))
@@ -91,21 +77,19 @@ fun VexoraDashboard(
     var draft by remember { mutableStateOf("") }
     var aiBusy by remember { mutableStateOf(false) }
     var aiStatus by remember {
-        mutableStateOf(if (settings.apiKey.isBlank()) "Local fallback · Offline" else "AI provider tersimpan")
+        mutableStateOf(if (settings.apiKey.isBlank()) "Online AI is not configured" else "Provider settings loaded")
     }
     var usedRamMb by remember { mutableStateOf<Long?>(null) }
     var totalRamMb by remember { mutableStateOf<Long?>(null) }
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
-    var localModelReady by remember { mutableStateOf(VexoraLocalAiRuntime.isModelDownloaded(appContext)) }
-    var localModelBusy by remember { mutableStateOf(false) }
-    var localModelProgress by remember { mutableStateOf(0f) }
-    var localModelError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(appContext) {
         val engine = TextToSpeech(appContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (status == TextToSpeech.SUCCESS) ttsEngine?.let { configureDashboardJapaneseVoice(it) }
+            if (status == TextToSpeech.SUCCESS) {
+                ttsEngine?.language = Locale.US
+            }
         }
         ttsEngine = engine
         onDispose {
@@ -120,16 +104,14 @@ fun VexoraDashboard(
     }
 
     LaunchedEffect(appContext) {
-        val activityManager =
-            appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         while (true) {
-            val memoryInfo = ActivityManager.MemoryInfo()
-            activityManager?.getMemoryInfo(memoryInfo)
-            if (activityManager != null) {
-                val total = memoryInfo.totalMem / (1024L * 1024L)
-                val available = memoryInfo.availMem / (1024L * 1024L)
+            val info = ActivityManager.MemoryInfo()
+            manager?.getMemoryInfo(info)
+            if (manager != null) {
+                val total = info.totalMem / (1024L * 1024L)
                 totalRamMb = total
-                usedRamMb = (total - available).coerceAtLeast(0L)
+                usedRamMb = (total - info.availMem / (1024L * 1024L)).coerceAtLeast(0L)
             }
             delay(2000L)
         }
@@ -144,56 +126,55 @@ fun VexoraDashboard(
         })
         draft = ""
         aiBusy = true
-        aiStatus = "VEXORA sedang berfikir…"
+        aiStatus = "Connecting to online AI…"
         val history = messages.map {
             VexoraAiEngine.Message(if (it.fromAssistant) "assistant" else "user", it.text)
         }
         scope.launch {
-            val memory = if (settings.memoryEnabled) settingsStore.loadConversationMemory() else ""
-            val prompt = VexoraAiEngine.DEFAULT_SYSTEM_PROMPT +
-                if (memory.isBlank()) "" else "\n\nUser-approved memory:\n$memory"
-            val result = VexoraAiEngine(
-                baseUrl = settings.baseUrl,
-                model = settings.model,
-                apiKey = settings.apiKey,
-                systemPrompt = prompt,
-                appContext = appContext
-            ).replyHybrid(history)
-            val answer = when (result) {
-                is VexoraAiEngine.Result.Success -> {
-                    aiStatus = when (result.source) {
-                        VexoraAiEngine.Source.ONLINE -> "Online AI · " + settings.model
-                        VexoraAiEngine.Source.LOCAL_MODEL -> "Local AI · Qwen3 0.6B"
-                        VexoraAiEngine.Source.LOCAL -> "Local fallback · Offline"
+            try {
+                val memory = if (settings.memoryEnabled) settingsStore.loadConversationMemory() else ""
+                val prompt = VexoraAiEngine.DEFAULT_SYSTEM_PROMPT +
+                    if (memory.isBlank()) "" else "\n\nUser-approved memory:\n$memory"
+                val result = VexoraAiEngine(
+                    baseUrl = settings.baseUrl,
+                    model = settings.model,
+                    apiKey = settings.apiKey,
+                    systemPrompt = prompt
+                ).reply(history)
+                val answer = when (result) {
+                    is VexoraAiEngine.Result.Success -> {
+                        aiStatus = "Online · ${settings.model}"
+                        result.reply
                     }
-                    result.reply
+                    is VexoraAiEngine.Result.Failure -> {
+                        aiStatus = "Online AI error"
+                        "I couldn't reach the online AI provider: ${result.reason}"
+                    }
                 }
-                is VexoraAiEngine.Result.Failure -> {
-                    aiStatus = "AI error"
-                    "Maaf, AI belum dapat menjawab: ${result.reason}"
+                messages.add(DashboardChatMessage(answer, true))
+                settingsStore.saveChatHistory(messages.map {
+                    (if (it.fromAssistant) "assistant" else "user") to it.text
+                })
+                if (settings.memoryEnabled && result is VexoraAiEngine.Result.Success) {
+                    settingsStore.saveConversationMemory(text, answer)
                 }
+                if (settings.speakReplies && ttsReady) {
+                    ttsEngine?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-dashboard-reply")
+                }
+            } catch (error: Exception) {
+                aiStatus = "Online AI error"
+                messages.add(DashboardChatMessage(
+                    "The online AI request failed: ${error.message ?: "Unknown network error"}",
+                    true
+                ))
+            } finally {
+                aiBusy = false
             }
-            messages.add(DashboardChatMessage(answer, true))
-            settingsStore.saveChatHistory(messages.map {
-                (if (it.fromAssistant) "assistant" else "user") to it.text
-            })
-            if (settings.memoryEnabled) settingsStore.saveConversationMemory(text, answer)
-            if (settings.speakReplies && ttsReady) {
-                ttsEngine?.let { voice ->
-                    configureDashboardJapaneseVoice(voice)
-                    voice.setSpeechRate(0.94f)
-                    voice.setPitch(1.08f)
-                    voice.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-dashboard-reply")
-                }
-            }
-            aiBusy = false
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = Modifier.fillMaxSize().background(colors.background)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -206,18 +187,25 @@ fun VexoraDashboard(
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("GAME STATS", color = colors.primary, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Text("GAME STATS", color = colors.primary, fontSize = 18.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("DEVICE RAM USED", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                        Text(usedRamMb?.let { "$it MB" } ?: "—", color = colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("DEVICE RAM USED", color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall)
+                        Text(usedRamMb?.let { "$it MB" } ?: "—", color = colors.onSurface,
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("TOTAL DEVICE RAM", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                        Text(totalRamMb?.let { "$it MB" } ?: "—", color = colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("TOTAL DEVICE RAM", color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall)
+                        Text(totalRamMb?.let { "$it MB" } ?: "—", color = colors.onSurface,
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text("Live Minecraft FPS is shown by the in-game FPS overlay.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text("Live Minecraft FPS is shown by the in-game FPS overlay.",
+                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
 
@@ -241,11 +229,15 @@ fun VexoraDashboard(
                         }
                     }
                     Column(modifier = Modifier.padding(start = 10.dp)) {
-                        Text("VEXORA AI", color = colors.primary, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                        Text("LABEL · AI COMPANION", color = colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("VEXORA AI", color = colors.primary, fontSize = 18.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                        Text("ONLINE AI COMPANION", color = colors.onSurfaceVariant,
+                            fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onAi) { Text("FULL VIEW", color = colors.primary, fontSize = 10.sp) }
+                    TextButton(onClick = onAi) {
+                        Text("FULL VIEW", color = colors.primary, fontSize = 10.sp)
+                    }
                 }
 
                 LazyColumn(
@@ -281,71 +273,22 @@ fun VexoraDashboard(
                         value = draft,
                         onValueChange = { draft = it },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("Chat terus dengan Label…") },
+                        placeholder = { Text("Type a message…") },
                         shape = RoundedCornerShape(15.dp),
-                        maxLines = 2,
-                        singleLine = false
+                        maxLines = 2
                     )
                     Button(
                         onClick = { sendDashboardMessage() },
                         enabled = draft.isNotBlank() && !aiBusy,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
-                    ) { Text("SEND", color = Color.White, fontWeight = FontWeight.Bold) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TextButton(
-                        onClick = {
-                            if (!localModelBusy && localModelReady) {
-                                scope.launch {
-                                    VexoraLocalAiRuntime.unload()
-                                    aiStatus = "Local model unloaded from RAM"
-                                }
-                            } else if (!localModelBusy) {
-                                localModelBusy = true
-                                localModelProgress = 0f
-                                localModelError = null
-                                scope.launch {
-                                    val result = VexoraLocalAiRuntime.downloadModel(appContext) {
-                                        localModelProgress = it
-                                    }
-                                    result.onSuccess {
-                                        localModelReady = true
-                                        aiStatus = "Local AI model ready · Qwen3 0.6B"
-                                    }.onFailure {
-                                        localModelError = it.message ?: "Model download failed"
-                                    }
-                                    localModelBusy = false
-                                }
-                            }
-                        },
-                        enabled = !localModelBusy
                     ) {
-                        Text(
-                            when {
-                                localModelReady -> "UNLOAD LOCAL AI FROM RAM"
-                                localModelBusy -> "DOWNLOADING ${(localModelProgress * 100).toInt()}%"
-                                else -> "DOWNLOAD LOCAL AI · 614 MB"
-                            },
-                            color = colors.primary,
-                            fontSize = 9.sp
-                        )
-                    }
-                    if (localModelError != null) {
-                        Text(
-                            localModelError.orEmpty(),
-                            color = colors.error,
-                            fontSize = 9.sp,
-                            maxLines = 2
-                        )
+                        Text("SEND", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
                 Text(
-                    if (aiBusy) "LABEL THINKING…" else "$aiStatus · Voice ${if (ttsReady) "READY" else "PREPARING"}",
+                    if (aiBusy) "AI THINKING… · Voice ${if (ttsReady) "READY" else "PREPARING"}"
+                    else "$aiStatus · Voice ${if (ttsReady) "READY" else "PREPARING"}",
                     color = colors.onSurfaceVariant,
                     fontSize = 9.sp
                 )
