@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "character": "VEXORA",
+  "sourceReference": "user-provided VEXORA character blueprint",
+  "visualIdentity": {
+    "hair": "very long silver-white hair with subtle pale-lavender tips",
+    "eyes": "violet",
+    "accessories": ["purple halo", "large black-purple bows above both ears"],
+    "outfit": "black and white angel-techwear with restrained violet accents",
+    "branding": "VEXORA",
+    "avoid": ["LABEL branding", "cross symbols", "butterfly motifs", "deep-purple hair"]
+  },
+  "sharedParameters": {
+    "ParamAngleX": [-30, 30],
+    "ParamAngleY": [-30, 30],
+    "ParamAngleZ": [-30, 30],
+    "ParamEyeLOpen": [0, 1],
+    "ParamEyeROpen": [0, 1],
+    "ParamEyeBallX": [-1, 1],
+    "ParamEyeBallY": [-1, 1],
+    "ParamMouthOpenY": [0, 1],
+    "ParamBrowLY": [-1, 1],
+    "ParamBrowRY": [-1, 1],
+    "ParamHairFrontX": [-1, 1],
+    "ParamHairSideX": [-1, 1],
+    "ParamHairBackX": [-1, 1],
+    "ParamBodyAngleX": [-10, 10],
+    "ParamBreath": [0, 1]
+  },
+  "expressions": [
+    "neutral", "happy", "sad", "surprised", "angry",
+    "teasing", "thinking", "caring", "sleepy"
+  ],
+  "motionGroups": [
+    "idle_breathing", "idle_hair_sway", "idle_halo_float",
+    "blink", "head_turn", "talking", "happy", "thinking"
+  ],
+  "runtimeTargets": {
+    "live2d": {
+      "requiredExports": ["VEXORA.model3.json", "VEXORA.moc3", "VEXORA.physics3.json", "VEXORA.exp3.json"],
+      "parameterContract": "sharedParameters"
+    },
+    "spine": {
+      "requiredExports": ["VEXORA.skel", "VEXORA.atlas", "VEXORA.png"],
+      "animationNames": ["idle", "blink", "talk", "happy", "thinking", "caring"],
+      "parameterContract": "sharedParameters"
+    }
+  },
+  "personality": {
+    "language": "English",
+    "voice": "Japanese anime-inspired English TTS",
+    "traits": ["calm", "gentle", "intelligent", "curious", "friendly", "playful", "supportive"],
+    "boundaries": ["respectful", "not possessive", "not manipulative", "honest about capabilities"]
+  },
+  "status": {
+    "personalityEngineSource": "added",
+    "sharedRigContract": "added",
+    "live2dBinaryRig": "not yet exported",
+    "spineBinaryRig": "not yet exported",
+    "launcherRenderingIntegration": "not yet connected"
+  }
+}
