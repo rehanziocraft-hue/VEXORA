@@ -53,7 +53,7 @@ object VexoraPersonalityEngine {
         val text = reply.lowercase()
         val emotion = when {
             listOf("sorry", "that sounds hard", "take a break", "hope you feel better")
-                .any(text::contains) -> VexoraEmotion.CARING
+                .any { text.contains(it) } -> VexoraEmotion.CARING
             listOf("congratulations", "great job", "awesome", "glad to hear")
                 .any(text::contains) -> VexoraEmotion.HAPPY
             listOf("hmm", "let me think", "the reason is", "step by step")
