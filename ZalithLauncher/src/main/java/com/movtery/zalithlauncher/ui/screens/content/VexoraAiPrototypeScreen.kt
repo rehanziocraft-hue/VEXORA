@@ -60,18 +60,33 @@ import java.util.Locale
 import com.movtery.zalithlauncher.vexora.ai.VexoraPersonalityEngine
 
 
-/** Configure an English TTS voice when one is available on the device. */
-private fun configureEnglishVoice(engine: TextToSpeech) {
-    val englishVoice = engine.voices.orEmpty().firstOrNull {
+/** Prefer an installed Japanese TTS voice while keeping the spoken text in English. */
+private fun configureJapaneseStyleVoice(engine: TextToSpeech) {
+    val voices = engine.voices.orEmpty()
+    val japaneseVoice = voices.firstOrNull {
+        it.locale.language.equals("ja", ignoreCase = true) &&
+            it.locale.country.equals("JP", ignoreCase = true)
+    } ?: voices.firstOrNull {
+        it.locale.language.equals("ja", ignoreCase = true)
+    }
+    val englishVoice = voices.firstOrNull {
         it.locale.language.equals("en", ignoreCase = true) &&
             it.locale.country.equals("US", ignoreCase = true)
-    } ?: engine.voices.orEmpty().firstOrNull {
+    } ?: voices.firstOrNull {
         it.locale.language.equals("en", ignoreCase = true)
     }
-    engine.setSpeechRate(0.92f)
-    engine.setPitch(1.08f)
-    if (englishVoice != null) engine.voice = englishVoice
-    engine.setLanguage(Locale.US)
+
+    if (japaneseVoice != null) {
+        engine.setLanguage(Locale.JAPAN)
+        engine.voice = japaneseVoice
+        engine.setSpeechRate(0.90f)
+        engine.setPitch(1.14f)
+    } else {
+        if (englishVoice != null) engine.voice = englishVoice
+        engine.setLanguage(Locale.US)
+        engine.setSpeechRate(0.92f)
+        engine.setPitch(1.08f)
+    }
 }
 
 private data class VexoraAiColors(
@@ -145,7 +160,7 @@ fun VexoraAiPrototypeScreen(
         val engine = TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (status == TextToSpeech.SUCCESS) {
-                configureEnglishVoice(tts!!)
+                configureJapaneseStyleVoice(tts!!)
             }
         }
         tts = engine
@@ -203,7 +218,7 @@ fun VexoraAiPrototypeScreen(
             aiMood = VexoraPersonalityEngine.styleForReply(answer).emotion.name
             if (memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (speakReplies && ttsReady) {
-                configureEnglishVoice(tts!!)
+                configureJapaneseStyleVoice(tts!!)
                 tts?.setSpeechRate(0.92f)
                 tts?.setPitch(when (aiMood) { "HAPPY" -> 1.12f; "GENTLE" -> 1.04f; else -> 1.08f })
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
