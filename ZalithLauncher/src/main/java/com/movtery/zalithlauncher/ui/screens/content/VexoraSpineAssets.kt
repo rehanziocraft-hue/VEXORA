@@ -13,6 +13,10 @@ internal object VexoraSpineAssets {
     private const val ROOT = "vexora/spine/"
     const val SKELETON_PATH = ROOT + "VEXORA.json"
     const val ATLAS_PATH = ROOT + "VEXORA.atlas"
+    val REQUIRED_ANIMATIONS = setOf(
+        "idle", "blink", "talk", "happy", "sad", "surprised",
+        "angry", "teasing", "thinking", "caring", "sleepy"
+    )
 
     data class Status(
         val skeletonFound: Boolean,
@@ -20,13 +24,14 @@ internal object VexoraSpineAssets {
         val texturePagesFound: Int,
         val texturePagesExpected: Int,
         val animationNames: Set<String>,
+        val missingAnimationNames: Set<String>,
         val error: String? = null
     ) {
         val bundleReady: Boolean
             get() = skeletonFound && atlasFound &&
                 texturePagesExpected > 0 &&
                 texturePagesFound == texturePagesExpected &&
-                animationNames.isNotEmpty()
+                missingAnimationNames.isEmpty()
     }
 
     fun inspect(context: Context): Status = try {
@@ -56,11 +61,12 @@ internal object VexoraSpineAssets {
         }
         val skeletonValid = skeleton.optJSONObject("bones") != null ||
             skeleton.optJSONArray("bones") != null
+        val missingAnimations = REQUIRED_ANIMATIONS - animationNames
         val missing = buildList {
             if (!skeletonValid) add("skeleton bones")
             if (pages.isEmpty()) add("atlas texture page references")
             if (found != pages.size) add("texture pages")
-            if (animationNames.isEmpty()) add("animations")
+            if (missingAnimations.isNotEmpty()) add("animations: ${missingAnimations.sorted().joinToString()}")
         }
         Status(
             skeletonFound = skeletonValid,
@@ -68,6 +74,7 @@ internal object VexoraSpineAssets {
             texturePagesFound = found,
             texturePagesExpected = pages.size,
             animationNames = animationNames,
+            missingAnimationNames = missingAnimations,
             error = missing.takeIf { it.isNotEmpty() }?.joinToString(prefix = "Missing: ")
         )
     } catch (error: Exception) {
@@ -77,6 +84,7 @@ internal object VexoraSpineAssets {
             texturePagesFound = 0,
             texturePagesExpected = 0,
             animationNames = emptySet(),
+            missingAnimationNames = REQUIRED_ANIMATIONS,
             error = error.message ?: "Spine model bundle not installed"
         )
     }
