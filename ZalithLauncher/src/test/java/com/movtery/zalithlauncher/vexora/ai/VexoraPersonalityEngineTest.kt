@@ -1,5 +1,6 @@
 package com.movtery.zalithlauncher.vexora.ai
 
+import com.movtery.zalithlauncher.ui.screens.content.VexoraSpineAnimationMap
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -30,4 +31,15 @@ class VexoraPersonalityEngineTest {
         assertEquals("Hey, welcome back! I'm VEXORA. What are we working on today?",
             VexoraPersonalityEngine.greeting())
     }
+    @Test
+    fun mapsPersonalityStatesToSpineAnimations() {
+        assertEquals("idle", VexoraSpineAnimationMap.forMood("NEUTRAL"))
+        assertEquals("happy", VexoraSpineAnimationMap.forMood("HAPPY"))
+        assertEquals("thinking", VexoraSpineAnimationMap.forMood("THINKING"))
+        assertEquals("caring", VexoraSpineAnimationMap.forMood("CARING"))
+        assertEquals("sleepy", VexoraSpineAnimationMap.forMood("SLEEPY"))
+        assertEquals("talk", VexoraSpineAnimationMap.TALK)
+        assertEquals("blink", VexoraSpineAnimationMap.BLINK)
+    }
+
 }
