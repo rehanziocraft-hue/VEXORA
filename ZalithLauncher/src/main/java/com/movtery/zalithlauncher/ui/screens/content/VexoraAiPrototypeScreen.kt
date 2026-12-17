@@ -1,6 +1,7 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -157,6 +158,7 @@ fun VexoraAiPrototypeScreen(
     var aiMood by remember { mutableStateOf("CALM") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    var ttsSpeaking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var providerUrl by remember { mutableStateOf(initialSettings.baseUrl) }
     var providerModel by remember { mutableStateOf(initialSettings.model) }
@@ -172,6 +174,24 @@ fun VexoraAiPrototypeScreen(
                 configureJapaneseStyleVoice(tts!!)
             }
         }
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                ttsSpeaking = true
+            }
+
+            override fun onDone(utteranceId: String?) {
+                ttsSpeaking = false
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                ttsSpeaking = false
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                ttsSpeaking = false
+            }
+        })
         tts = engine
         onDispose {
             settingsStore.saveChatHistory(messages.map {
@@ -181,6 +201,7 @@ fun VexoraAiPrototypeScreen(
             engine.shutdown()
             tts = null
             ttsReady = false
+            ttsSpeaking = false
         }
     }
 
@@ -230,6 +251,7 @@ fun VexoraAiPrototypeScreen(
                 configureJapaneseStyleVoice(tts!!)
                 tts?.setSpeechRate(when (aiMood) { "HAPPY" -> 0.94f; "SLEEPY" -> 0.82f; else -> 0.88f })
                 tts?.setPitch(when (aiMood) { "HAPPY" -> 1.22f; "SAD" -> 1.04f; "SLEEPY" -> 1.08f; else -> 1.16f })
+                ttsSpeaking = true
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
             }
         }
@@ -280,7 +302,8 @@ fun VexoraAiPrototypeScreen(
                         CharacterSidePanel(
                             modifier = Modifier.weight(0.38f).fillMaxSize(),
                             ttsReady = ttsReady,
-                            mood = aiMood
+                            mood = aiMood,
+                            isTalking = ttsSpeaking
                         )
                         ConversationPanel(
                             modifier = Modifier.weight(0.62f).fillMaxSize(),
@@ -343,7 +366,8 @@ fun VexoraAiPrototypeScreen(
                             modifier = Modifier.fillMaxWidth().height(116.dp),
                             ttsReady = ttsReady,
                             compact = true,
-                            mood = aiMood
+                            mood = aiMood,
+                            isTalking = ttsSpeaking
                         )
                         ConversationPanel(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -408,7 +432,8 @@ private fun CharacterSidePanel(
     modifier: Modifier,
     ttsReady: Boolean,
     compact: Boolean = false,
-    mood: String = "CALM"
+    mood: String = "CALM",
+    isTalking: Boolean = false
 ) {
     val colors = vexoraAiColors()
     val context = LocalContext.current
@@ -435,7 +460,8 @@ private fun CharacterSidePanel(
                 CharacterArtwork(
                     imageId = characterImageId,
                     modifier = Modifier.size(width = 92.dp, height = 100.dp),
-                    mood = mood
+                    mood = mood,
+                    isTalking = isTalking
                 )
                 CharacterDetails(ttsReady = ttsReady, compact = true, mood = mood, live2dStatus = live2dStatus)
             }
@@ -510,28 +536,11 @@ private fun CharacterArtwork(
                     }
                 },
                 update = { view ->
-                    val moodValue = when (mood.uppercase()) {
-                        "HAPPY" -> 1f
-                        "SAD" -> 2f
-                        "SURPRISED" -> 3f
-                        "ANGRY" -> 4f
-                        "TEASING" -> 5f
-                        "THINKING" -> 6f
-                        "CARING" -> 7f
-                        "SLEEPY" -> 8f
-                        else -> 0f
-                    }
-                    // These input names are part of VEXORA_RIVE_CHARACTER_CONTRACT.md.
-                    // Keep updates guarded so a not-yet-authored .riv file cannot crash the launcher.
-                    runCatching {
-                        view.setNumberState("VexoraPersonality", "mood", moodValue)
-                        view.setBooleanState("VexoraPersonality", "is_talking", isTalking)
-                        view.setBooleanState(
-                            "VexoraPersonality",
-                            "is_thinking",
-                            mood.equals("THINKING", ignoreCase = true)
-                        )
-                    }
+                    VexoraRiveAnimationController.apply(
+                        view = view,
+                        mood = mood,
+                        isTalking = isTalking
+                    )
                 }
             )
         } else if (imageId != 0) {
