@@ -60,32 +60,39 @@ import java.util.Locale
 import com.movtery.zalithlauncher.vexora.ai.VexoraPersonalityEngine
 
 
-/** Prefer an installed Japanese TTS voice while keeping the spoken text in English. */
+/**
+ * Speak English text with a light anime-inspired cadence.
+ *
+ * Prefer an English voice so English words remain intelligible. Japanese TTS
+ * voices are only a fallback when the device has no English voice installed.
+ */
 private fun configureJapaneseStyleVoice(engine: TextToSpeech) {
     val voices = engine.voices.orEmpty()
-    val japaneseVoice = voices.firstOrNull {
-        it.locale.language.equals("ja", ignoreCase = true) &&
-            it.locale.country.equals("JP", ignoreCase = true)
-    } ?: voices.firstOrNull {
-        it.locale.language.equals("ja", ignoreCase = true)
-    }
     val englishVoice = voices.firstOrNull {
         it.locale.language.equals("en", ignoreCase = true) &&
             it.locale.country.equals("US", ignoreCase = true)
     } ?: voices.firstOrNull {
         it.locale.language.equals("en", ignoreCase = true)
     }
+    val japaneseVoice = voices.firstOrNull {
+        it.locale.language.equals("ja", ignoreCase = true) &&
+            it.locale.country.equals("JP", ignoreCase = true)
+    } ?: voices.firstOrNull {
+        it.locale.language.equals("ja", ignoreCase = true)
+    }
 
-    if (japaneseVoice != null) {
-        engine.setLanguage(Locale.JAPAN)
-        engine.voice = japaneseVoice
-        engine.setSpeechRate(0.90f)
-        engine.setPitch(1.14f)
-    } else {
-        if (englishVoice != null) engine.voice = englishVoice
-        engine.setLanguage(Locale.US)
-        engine.setSpeechRate(0.92f)
-        engine.setPitch(1.08f)
+    engine.setSpeechRate(0.88f)
+    engine.setPitch(1.16f)
+    when {
+        englishVoice != null -> {
+            engine.voice = englishVoice
+            engine.setLanguage(Locale.US)
+        }
+        japaneseVoice != null -> {
+            engine.voice = japaneseVoice
+            engine.setLanguage(Locale.JAPAN)
+        }
+        else -> engine.setLanguage(Locale.US)
     }
 }
 
@@ -219,8 +226,8 @@ fun VexoraAiPrototypeScreen(
             if (memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (speakReplies && ttsReady) {
                 configureJapaneseStyleVoice(tts!!)
-                tts?.setSpeechRate(0.92f)
-                tts?.setPitch(when (aiMood) { "HAPPY" -> 1.12f; "GENTLE" -> 1.04f; else -> 1.08f })
+                tts?.setSpeechRate(when (aiMood) { "HAPPY" -> 0.94f; "SLEEPY" -> 0.82f; else -> 0.88f })
+                tts?.setPitch(when (aiMood) { "HAPPY" -> 1.22f; "SAD" -> 1.04f; "SLEEPY" -> 1.08f; else -> 1.16f })
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "vexora-ai-reply")
             }
         }
