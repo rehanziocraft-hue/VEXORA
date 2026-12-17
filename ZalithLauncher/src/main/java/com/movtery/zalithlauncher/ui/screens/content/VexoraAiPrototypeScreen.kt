@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import com.movtery.zalithlauncher.vexora.ai.VexoraPersonalityEngine
 
 
 /** Configure an English TTS voice when one is available on the device. */
@@ -116,7 +117,7 @@ fun VexoraAiPrototypeScreen(
         mutableStateListOf<VexoraAiMessage>().apply {
             val restored = VexoraAiSettingsStore(context).loadChatHistory()
             if (restored.isEmpty()) {
-                add(VexoraAiMessage("Hello! I am VEXORA AI. We can start chatting here. ✨", true))
+                add(VexoraAiMessage(VexoraPersonalityEngine.greeting(), true))
             } else {
                 restored.forEach { (role, content) ->
                     add(VexoraAiMessage(content, role == "assistant"))
@@ -177,8 +178,7 @@ fun VexoraAiPrototypeScreen(
         }
         scope.launch {
             val savedMemory = if (memoryEnabled) settingsStore.loadConversationMemory() else ""
-            val companionPrompt = VexoraAiEngine.DEFAULT_SYSTEM_PROMPT +
-                if (savedMemory.isBlank()) "" else "\n\nUser-approved long-term memory (context only):\n$savedMemory"
+            val companionPrompt = VexoraPersonalityEngine.systemPrompt(savedMemory)
             val result = VexoraAiEngine(
                 baseUrl = providerUrl,
                 model = providerModel,
@@ -200,12 +200,7 @@ fun VexoraAiPrototypeScreen(
             settingsStore.saveChatHistory(messages.map {
                 (if (it.fromAssistant) "assistant" else "user") to it.text
             })
-            aiMood = when {
-                answer.contains("maaf", true) || answer.contains("sorry", true) -> "GENTLE"
-                answer.contains("berjaya", true) || answer.contains("great", true) -> "HAPPY"
-                answer.contains("crash", true) || answer.contains("error", true) -> "FOCUSED"
-                else -> "CALM"
-            }
+            aiMood = VexoraPersonalityEngine.styleForReply(answer).emotion.name
             if (memoryEnabled) settingsStore.saveConversationMemory(text, answer)
             if (speakReplies && ttsReady) {
                 configureEnglishVoice(tts!!)
@@ -308,7 +303,7 @@ fun VexoraAiPrototypeScreen(
                             onClearChatHistory = {
                                 settingsStore.clearChatHistory()
                                 messages.clear()
-                                messages.add(VexoraAiMessage("Chat history cleared. Hello! I am VEXORA AI. ✨", true))
+                                messages.add(VexoraAiMessage(VexoraPersonalityEngine.greeting(), true))
                                 aiStatus = "Chat history cleared"
                             },
                             aiStatus = aiStatus,
