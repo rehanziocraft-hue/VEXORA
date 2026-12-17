@@ -61,36 +61,35 @@ import com.movtery.zalithlauncher.vexora.ai.VexoraPersonalityEngine
 
 
 /**
- * Speak English text with a light anime-inspired cadence.
- *
- * Prefer an English voice so English words remain intelligible. Japanese TTS
- * voices are only a fallback when the device has no English voice installed.
+ * Read English text with a Japanese TTS voice when the device provides one.
+ * This gives the requested Japanese-style pronunciation; an English voice is
+ * the compatibility fallback when no Japanese voice is installed.
  */
 private fun configureJapaneseStyleVoice(engine: TextToSpeech) {
     val voices = engine.voices.orEmpty()
-    val englishVoice = voices.firstOrNull {
-        it.locale.language.equals("en", ignoreCase = true) &&
-            it.locale.country.equals("US", ignoreCase = true)
-    } ?: voices.firstOrNull {
-        it.locale.language.equals("en", ignoreCase = true)
-    }
     val japaneseVoice = voices.firstOrNull {
         it.locale.language.equals("ja", ignoreCase = true) &&
             it.locale.country.equals("JP", ignoreCase = true)
     } ?: voices.firstOrNull {
         it.locale.language.equals("ja", ignoreCase = true)
     }
+    val englishVoice = voices.firstOrNull {
+        it.locale.language.equals("en", ignoreCase = true) &&
+            it.locale.country.equals("US", ignoreCase = true)
+    } ?: voices.firstOrNull {
+        it.locale.language.equals("en", ignoreCase = true)
+    }
 
-    engine.setSpeechRate(0.88f)
-    engine.setPitch(1.16f)
+    engine.setSpeechRate(0.92f)
+    engine.setPitch(1.12f)
     when {
-        englishVoice != null -> {
-            engine.voice = englishVoice
-            engine.setLanguage(Locale.US)
-        }
         japaneseVoice != null -> {
-            engine.voice = japaneseVoice
             engine.setLanguage(Locale.JAPAN)
+            engine.voice = japaneseVoice
+        }
+        englishVoice != null -> {
+            engine.setLanguage(Locale.US)
+            engine.voice = englishVoice
         }
         else -> engine.setLanguage(Locale.US)
     }
@@ -649,10 +648,10 @@ private fun ConversationPanel(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        label = { Text("API key (memory only)") }
+                        label = { Text("API key (stored securely on this device)") }
                     )
                     Text(
-                        "API key disimpan terenkripsi menggunakan Android Keystore pada peranti ini. Jangan kongsi key dengan orang lain.",
+                        "Your API key is encrypted with Android Keystore and stored on this device. Never share it with anyone.",
                         color = colors.muted,
                         fontSize = 10.sp
                     )
