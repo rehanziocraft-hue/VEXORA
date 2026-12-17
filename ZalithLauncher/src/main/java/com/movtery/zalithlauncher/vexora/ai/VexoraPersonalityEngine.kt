@@ -62,8 +62,12 @@ object VexoraPersonalityEngine {
                 VexoraEmotion.SURPRISED
             listOf("haha", "that's cheeky", "just teasing").any(text::contains) ->
                 VexoraEmotion.TEASING
-            listOf("unfortunately", "that's disappointing").any(text::contains) ->
+            listOf("unfortunately", "that's disappointing", "that's a shame").any(text::contains) ->
                 VexoraEmotion.SAD
+            listOf("unacceptable", "that's not okay", "deeply frustrating", "i'm upset").any(text::contains) ->
+                VexoraEmotion.ANGRY
+            listOf("good night", "sleepy", "rest well", "time to sleep").any(text::contains) ->
+                VexoraEmotion.SLEEPY
             else -> VexoraEmotion.NEUTRAL
         }
 
