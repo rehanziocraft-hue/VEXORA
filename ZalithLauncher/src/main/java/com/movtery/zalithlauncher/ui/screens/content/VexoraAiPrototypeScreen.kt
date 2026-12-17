@@ -52,6 +52,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
+import app.rive.runtime.kotlin.RiveAnimationView
+import app.rive.runtime.kotlin.core.Fit
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -457,6 +460,13 @@ private fun CharacterArtwork(
     modifier: Modifier = Modifier
 ) {
     val colors = vexoraAiColors()
+    val context = LocalContext.current
+    val riveBytes = remember(context) {
+        runCatching {
+            context.assets.open("vexora/character/vexora_character.riv")
+                .use { it.readBytes() }
+        }.getOrNull()
+    }
     val idleTransition = rememberInfiniteTransition(label = "vexora-character-idle")
     val idleOffset by idleTransition.animateFloat(
         initialValue = -2.5f,
@@ -476,15 +486,31 @@ private fun CharacterArtwork(
         ),
         label = "vexora-character-breath"
     )
+
     Box(
-        modifier = modifier
-            .background(colors.background, RoundedCornerShape(16.dp)),
+        modifier = modifier.background(colors.background, RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center
     ) {
-        if (imageId != 0) {
+        if (riveBytes != null) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    RiveAnimationView(viewContext).apply {
+                        setRiveBytes(
+                            bytes = riveBytes,
+                            artboardName = "VexoraCompanion",
+                            stateMachineName = "VexoraPersonality",
+                            autoplay = true,
+                            fit = Fit.CONTAIN
+                        )
+                    }
+                },
+                update = { }
+            )
+        } else if (imageId != 0) {
             Image(
                 painter = painterResource(id = imageId),
-                contentDescription = "VEXORA AI character",
+                contentDescription = "VEXORA AI character reference",
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -501,7 +527,7 @@ private fun CharacterArtwork(
             ) {
                 Text("VEXORA AI", color = colors.text, fontWeight = FontWeight.Bold)
                 Text(
-                    "Character artwork asset pending",
+                    "Rive character file pending",
                     color = colors.muted,
                     fontSize = 10.sp
                 )
@@ -519,7 +545,12 @@ private fun CharacterDetails(
 ) {
     val colors = vexoraAiColors()
     val context = LocalContext.current
-    val spineStatus = remember(context) { VexoraSpineAssets.inspect(context) }
+    val riveReady = remember(context) {
+        runCatching {
+            context.assets.open("vexora/character/vexora_character.riv").use { }
+            true
+        }.getOrDefault(false)
+    }
     Column(
         horizontalAlignment = if (compact) Alignment.Start else Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -552,16 +583,12 @@ private fun CharacterDetails(
             fontSize = 9.sp
         )
         Text(
-            if (spineStatus.bundleReady) {
-                "Spine assets ready · runtime pending"
-            } else {
-                "Spine model bundle not installed"
-            },
-            color = if (spineStatus.bundleReady) colors.purple else colors.muted,
+            if (riveReady) "Rive character file loaded" else "Rive .riv character file not installed",
+            color = if (riveReady) colors.purple else colors.muted,
             fontSize = 9.sp
         )
         Text(
-            "2D character · $mood · ${VexoraSpineAnimationMap.forMood(mood)}",
+            "2D character · $mood",
             color = colors.muted.copy(alpha = 0.8f),
             fontSize = 9.sp
         )
