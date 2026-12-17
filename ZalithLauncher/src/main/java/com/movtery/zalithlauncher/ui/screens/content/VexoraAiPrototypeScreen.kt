@@ -434,7 +434,8 @@ private fun CharacterSidePanel(
             ) {
                 CharacterArtwork(
                     imageId = characterImageId,
-                    modifier = Modifier.size(width = 92.dp, height = 100.dp)
+                    modifier = Modifier.size(width = 92.dp, height = 100.dp),
+                    mood = mood
                 )
                 CharacterDetails(ttsReady = ttsReady, compact = true, mood = mood, live2dStatus = live2dStatus)
             }
@@ -446,7 +447,8 @@ private fun CharacterSidePanel(
             ) {
                 CharacterArtwork(
                     imageId = characterImageId,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    mood = mood
                 )
                 CharacterDetails(ttsReady = ttsReady, mood = mood, live2dStatus = live2dStatus)
             }
@@ -457,7 +459,9 @@ private fun CharacterSidePanel(
 @Composable
 private fun CharacterArtwork(
     imageId: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mood: String = "CALM",
+    isTalking: Boolean = false
 ) {
     val colors = vexoraAiColors()
     val context = LocalContext.current
@@ -505,7 +509,30 @@ private fun CharacterArtwork(
                         )
                     }
                 },
-                update = { }
+                update = { view ->
+                    val moodValue = when (mood.uppercase()) {
+                        "HAPPY" -> 1f
+                        "SAD" -> 2f
+                        "SURPRISED" -> 3f
+                        "ANGRY" -> 4f
+                        "TEASING" -> 5f
+                        "THINKING" -> 6f
+                        "CARING" -> 7f
+                        "SLEEPY" -> 8f
+                        else -> 0f
+                    }
+                    // These input names are part of VEXORA_RIVE_CHARACTER_CONTRACT.md.
+                    // Keep updates guarded so a not-yet-authored .riv file cannot crash the launcher.
+                    runCatching {
+                        view.setNumberState("VexoraPersonality", "mood", moodValue)
+                        view.setBooleanState("VexoraPersonality", "is_talking", isTalking)
+                        view.setBooleanState(
+                            "VexoraPersonality",
+                            "is_thinking",
+                            mood.equals("THINKING", ignoreCase = true)
+                        )
+                    }
+                }
             )
         } else if (imageId != 0) {
             Image(
