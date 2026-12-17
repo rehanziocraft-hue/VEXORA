@@ -47,8 +47,19 @@ class VexoraAiEngine(
             val payload = JSONObject().put("model", model).put("messages", messages)
                 .put("temperature", temperature.coerceIn(0.0, 1.5))
                 .put("max_tokens", maxTokens.coerceIn(64, 2048))
+            val rawBaseUrl = baseUrl.trim().trimEnd('/')
+            val endpoint = when {
+                rawBaseUrl.endsWith("/chat/completions", ignoreCase = true) -> rawBaseUrl
+                rawBaseUrl.endsWith("/v1", ignoreCase = true) -> "$rawBaseUrl/chat/completions"
+                else -> "$rawBaseUrl/v1/chat/completions"
+            }
+            val endpointUri = runCatching { java.net.URI(endpoint) }.getOrNull()
+            if (endpointUri?.scheme != "https" || endpointUri.host.isNullOrBlank()) {
+                return@withContext Result.Failure("Provider URL must be a valid HTTPS endpoint.")
+            }
+
             val request = Request.Builder()
-                .url(baseUrl.trim().trimEnd('/') + "/v1/chat/completions")
+                .url(endpoint)
                 .header("Authorization", "Bearer $apiKey")
                 .header("Content-Type", "application/json")
                 .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
