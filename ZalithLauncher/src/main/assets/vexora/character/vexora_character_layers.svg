@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100">
+  <title>VEXORA Companion — layered vector starter artwork</title>
+  <desc>Original angel-techwear companion, silver-white long hair, violet accents, paired bows. Organized into named groups for manual import and rigging in Rive.</desc>
+  <defs>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8f7ff"/><stop offset=".55" stop-color="#d9d8e8"/><stop offset="1" stop-color="#b9a8e8"/></linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#302743"/><stop offset="1" stop-color="#171522"/></linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8baff"/><stop offset="1" stop-color="#8050c8"/></linearGradient>
+  </defs>
+  <g id="rear_hair" data-layer="Rear hair">
+    <path d="M286 300 C210 370 210 550 170 760 C145 890 170 1010 230 1050 C255 980 248 850 280 740 C300 620 330 470 355 365Z" fill="url(#hair)" stroke="#9d95b8" stroke-width="4"/>
+    <path d="M514 300 C590 370 590 550 630 760 C655 890 630 1010 570 1050 C545 980 552 850 520 740 C500 620 470 470 445 365Z" fill="url(#hair)" stroke="#9d95b8" stroke-width="4"/>
+    <path d="M225 520 Q210 780 215 965 M575 520 Q590 780 585 965" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g id="halo" data-layer="Halo">
+    <ellipse cx="400" cy="115" rx="125" ry="26" fill="none" stroke="#b58af4" stroke-width="9"/>
+    <ellipse cx="400" cy="115" rx="108" ry="17" fill="none" stroke="#eadcff" stroke-width="3"/>
+    <path d="M280 112 l-22 -12 M520 112 l22 -12" stroke="#b58af4" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="body" data-layer="Body base">
+    <path d="M322 560 Q400 530 478 560 L535 890 Q400 940 265 890Z" fill="#d9d3e4" stroke="#9187a8" stroke-width="4"/>
+    <path d="M330 575 Q400 550 470 575 L505 900 Q400 930 295 900Z" fill="url(#cloth)" stroke="#100f19" stroke-width="5"/>
+    <path d="M365 585 L400 635 L435 585" fill="none" stroke="#b58af4" stroke-width="7"/>
+  </g>
+  <g id="arms" data-layer="Arms">
+    <path d="M315 590 Q275 600 260 675 L235 790 Q240 820 270 815 L320 700 L350 630Z" fill="#e8e5f0" stroke="#a29ab5" stroke-width="4"/>
+    <path d="M485 590 Q525 600 540 675 L565 790 Q560 820 530 815 L480 700 L450 630Z" fill="#e8e5f0" stroke="#a29ab5" stroke-width="4"/>
+    <path d="M238 785 L275 800 M562 785 L525 800" stroke="#986bd0" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g id="outfit" data-layer="Techwear outfit">
+    <path d="M315 570 Q400 535 485 570 L510 720 L290 720Z" fill="url(#cloth)" stroke="#0d0c14" stroke-width="5"/>
+    <path d="M330 580 L470 580 L450 680 L350 680Z" fill="#433454" stroke="#a77be0" stroke-width="4"/>
+    <path d="M300 700 L500 700 L520 890 Q400 930 280 890Z" fill="#211d2d" stroke="#8b68bb" stroke-width="4"/>
+    <path d="M335 710 L365 710 L350 880 L320 875Z M465 710 L435 710 L450 880 L480 875Z" fill="#62427f"/>
+    <path d="M385 585 L415 585 L430 650 L400 675 L370 650Z" fill="#17131f" stroke="#b58af4" stroke-width="4"/>
+    <path d="M295 735 L505 735 M300 770 L500 770" stroke="#a77be0" stroke-width="5"/>
+    <rect x="385" y="745" width="30" height="42" rx="6" fill="#b58af4"/>
+  </g>
+  <g id="neck" data-layer="Neck">
+    <path d="M365 470 L435 470 L445 575 Q400 610 355 575Z" fill="#eeeaf5" stroke="#aaa2bb" stroke-width="4"/>
+  </g>
+  <g id="face" data-layer="Face">
+    <path d="M300 260 Q300 175 400 175 Q500 175 500 260 L485 390 Q465 485 400 505 Q335 485 315 390Z" fill="#f4eff8" stroke="#aaa1b8" stroke-width="4"/>
+    <path d="M320 370 Q340 410 400 415 Q460 410 480 370" fill="none" stroke="#e4d9ee" stroke-width="5"/>
+  </g>
+  <g id="eyes" data-layer="Eyes">
+    <path d="M330 340 Q360 310 385 340 Q360 370 330 340Z" fill="#9b6bd0"/>
+    <path d="M415 340 Q440 310 470 340 Q440 370 415 340Z" fill="#9b6bd0"/>
+    <ellipse cx="360" cy="340" rx="8" ry="16" fill="#292039"/><ellipse cx="440" cy="340" rx="8" ry="16" fill="#292039"/>
+    <circle cx="363" cy="333" r="4" fill="#fff"/><circle cx="443" cy="333" r="4" fill="#fff"/>
+    <path d="M328 320 Q355 300 385 320 M415 320 Q445 300 472 320" fill="none" stroke="#71647f" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g id="mouth" data-layer="Mouth">
+    <path d="M385 435 Q400 445 415 435" fill="none" stroke="#a66f91" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g id="front_hair" data-layer="Front hair and bangs">
+    <path d="M290 300 Q270 170 400 155 Q530 170 510 300 Q490 250 465 235 Q450 300 420 330 Q425 260 400 220 Q375 300 350 330 Q355 270 340 235 Q315 260 290 300Z" fill="url(#hair)" stroke="#a59bb8" stroke-width="4"/>
+    <path d="M300 300 Q275 390 315 480 Q340 520 355 520 Q325 440 340 355 M500 300 Q525 390 485 480 Q460 520 445 520 Q475 440 460 355" fill="url(#hair)" stroke="#a59bb8" stroke-width="4"/>
+  </g>
+  <g id="left_bow" data-layer="Left black-purple ribbon">
+    <path d="M304 260 Q245 215 250 275 Q260 315 320 285Z" fill="#21172f" stroke="#9c73cc" stroke-width="5"/>
+    <path d="M310 280 Q260 300 270 350 Q305 340 325 292Z" fill="#332044" stroke="#9c73cc" stroke-width="4"/>
+    <circle cx="312" cy="278" r="13" fill="#a77be0"/>
+    <path d="M290 290 Q270 390 300 470 Q315 420 305 330" fill="#241a35" stroke="#9c73cc" stroke-width="4"/>
+  </g>
+  <g id="right_bow" data-layer="Right black-purple ribbon">
+    <path d="M496 260 Q555 215 550 275 Q540 315 480 285Z" fill="#21172f" stroke="#9c73cc" stroke-width="5"/>
+    <path d="M490 280 Q540 300 530 350 Q495 340 475 292Z" fill="#332044" stroke="#9c73cc" stroke-width="4"/>
+    <circle cx="488" cy="278" r="13" fill="#a77be0"/>
+    <path d="M510 290 Q530 390 500 470 Q485 420 495 330" fill="#241a35" stroke="#9c73cc" stroke-width="4"/>
+  </g>
+</svg>
