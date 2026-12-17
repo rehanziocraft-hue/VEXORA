@@ -519,6 +519,8 @@ private fun CharacterDetails(
     live2dStatus: VexoraLive2DAssets.Status
 ) {
     val colors = vexoraAiColors()
+    val context = LocalContext.current
+    val spineStatus = remember(context) { VexoraSpineAssets.inspect(context) }
     Column(
         horizontalAlignment = if (compact) Alignment.Start else Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -551,7 +553,16 @@ private fun CharacterDetails(
             fontSize = 9.sp
         )
         Text(
-            "2D character · $mood",
+            if (spineStatus.bundleReady) {
+                "Spine assets ready · runtime pending"
+            } else {
+                "Spine model bundle not installed"
+            },
+            color = if (spineStatus.bundleReady) colors.purple else colors.muted,
+            fontSize = 9.sp
+        )
+        Text(
+            "2D character · $mood · ${VexoraSpineAnimationMap.forMood(mood)}",
             color = colors.muted.copy(alpha = 0.8f),
             fontSize = 9.sp
         )
