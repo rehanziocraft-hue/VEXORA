@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.res.Configuration
 import android.os.Process
@@ -121,11 +122,20 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
+        // Keep image decoding/cache pressure bounded on devices with limited memory.
+        val activityManager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val isLowRamDevice = activityManager.isLowRamDevice
+        val imageMemoryCacheBytes = if (isLowRamDevice) {
+            8L * 1024 * 1024
+        } else {
+            16L * 1024 * 1024
+        }
+
         return ImageLoader.Builder(context)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizeBytes(20L * 1024 * 1024) // 20MB
+                    .maxSizeBytes(imageMemoryCacheBytes)
                     .weakReferencesEnabled(true) //弱引用
                     .build()
             }
@@ -141,7 +151,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
                 add(GifDecoder.Factory())
                 add(SvgDecoder.Factory())
             }
-            .crossfade(true)
+            .crossfade(!isLowRamDevice)
             .build()
     }
 
