@@ -127,14 +127,20 @@ fun RendererSettingsScreen(
                     var showConfigDialog by remember { mutableStateOf(false) }
 
                     val configRevision = RendererConfigChanges.revision
+                    // Loading every renderer just to build the settings list can allocate
+                    // substantial native/JVM memory. Only load the currently selected renderer.
                     val loadedRenderers by produceState(
                         initialValue = emptyMap(),
-                        key1 = configRevision
+                        key1 = configRevision,
+                        key2 = currentRendererId
                     ) {
                         value = withContext(Dispatchers.IO) {
-                            Renderers.getRenderers().associateBy({ it.getUniqueIdentifier() }) { renderer ->
-                                loadRenderer(renderer, version = null)
-                            }
+                            currentRenderer?.let { renderer ->
+                                mapOf(
+                                    renderer.getUniqueIdentifier() to
+                                        loadRenderer(renderer, version = null)
+                                )
+                            } ?: emptyMap()
                         }
                     }
 
