@@ -105,7 +105,6 @@ import com.movtery.zalithlauncher.ui.screens.content.VersionExportScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionsManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.VexoraMusicScreen
-import com.movtery.zalithlauncher.ui.screens.content.VexoraAiPrototypeScreen
 import com.movtery.zalithlauncher.ui.screens.content.WebViewScreen
 import com.movtery.zalithlauncher.ui.screens.content.addoninfo.AddonInfoScreen
 import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
@@ -560,9 +559,6 @@ private fun NavigationUI(
                                 EventViewModel.Event.OpenLink(it)
                             )
                         },
-                        onOpenAi = {
-                            screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VexoraAI)
-                        },
                         startGuideOnce = { keys ->
                             eventViewModel.sendStartGuideOnce(keys)
                         }
@@ -571,10 +567,6 @@ private fun NavigationUI(
 
                 entry<NormalNavKey.VexoraMusic> {
                     VexoraMusicScreen()
-                }
-
-                entry<NormalNavKey.VexoraAI> {
-                    VexoraAiPrototypeScreen()
                 }
 
                 entry<NestedNavKey.Settings> { key ->
