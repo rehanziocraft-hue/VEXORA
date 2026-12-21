@@ -127,7 +127,6 @@ fun LauncherScreen(
     onLaunchGame: (Version?) -> Unit,
     onQuickPlayServer: (Version?, String) -> Unit,
     onOpenLink: (String) -> Unit,
-    onOpenAi: () -> Unit = {},
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
     LaunchedEffect(Unit) {
@@ -251,8 +250,7 @@ fun LauncherScreen(
                             } else {
                                 toVersionManageScreen()
                             }
-                        },
-                        onAi = onOpenAi
+                        }
                     )
                 }
 
