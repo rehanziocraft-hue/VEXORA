@@ -399,6 +399,13 @@ private fun WelcomeTerminal(
                     fontWeight = FontWeight.SemiBold
                 )
 
+                Text(
+                    text = "UNOFFICIAL MODIFIED VERSION",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
+                    fontWeight = FontWeight.Bold
+                )
+
                 Spacer(modifier = Modifier.weight(1f))
             }
         }
